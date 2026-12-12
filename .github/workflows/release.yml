@@ -18,6 +18,7 @@ env:
 
 jobs:
   website-media:
+    if: ${{ github.repository_id == '1425760656' }}
     # Reusable workflows cannot request more than the caller's permission cap,
     # including their conditional manual-only jobs. Actual rendering stays read-only.
     permissions:
@@ -246,7 +247,7 @@ jobs:
 
   provenance:
     needs: [build, sign, website-media]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.website-media.result == 'success' && (needs.sign.result == 'success' || needs.sign.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.website-media.result == 'success' || (github.repository_id != '1425760656' && needs.website-media.result == 'skipped')) && (needs.sign.result == 'success' || needs.sign.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -258,6 +259,7 @@ jobs:
           name: ${{ vars.WINDOWS_SIGNING_PROVIDER == 'azure-artifact-signing' && 'release-signed' || 'release-unsigned' }}
           path: dist
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        if: needs.website-media.result == 'success'
         with:
           name: website-media
           path: dist
@@ -269,7 +271,7 @@ jobs:
 
   publish:
     needs: [build, sign, provenance, website-media]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.provenance.result == 'success' && needs.website-media.result == 'success' && (needs.sign.result == 'success' || needs.sign.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.provenance.result == 'success' && (needs.website-media.result == 'success' || (github.repository_id != '1425760656' && needs.website-media.result == 'skipped')) && (needs.sign.result == 'success' || needs.sign.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -280,6 +282,7 @@ jobs:
           path: dist
 
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        if: needs.website-media.result == 'success'
         with:
           name: website-media
           path: dist
@@ -287,9 +290,7 @@ jobs:
         with:
           body_path: dist/notes.md
           files: |
-            dist/${{ env.ASSET }}
-            dist/${{ env.ASSET }}.sha256
+            dist/*.zip
+            dist/*.zip.sha256
             dist/*.msi
             dist/*.msi.sha256
-            dist/rustwtm-website-media.zip
-            dist/rustwtm-website-media.zip.sha256

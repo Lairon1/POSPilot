@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.41.7] - 2026-12-12
+
+[Release scope and validation](docs/0.41.7-review.md)
+
 ### Added
 
 - **Quick install and update**: one PowerShell command verifies the latest MSI,
