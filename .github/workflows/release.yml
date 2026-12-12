@@ -3,6 +3,12 @@ name: Release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build and publish
+        required: true
+        type: string
 
 # Build has read access only. Signing and provenance have separate OIDC jobs;
 # The media call allows its manual-backfill publisher; its render job explicitly
@@ -14,7 +20,7 @@ env:
   CARGO_TERM_COLOR: always
   ASSET: rustwtm-x86_64-pc-windows-msvc.zip
   # The tag, read from the environment rather than pasted into scripts.
-  TAG: ${{ github.ref_name }}
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   website-media:
@@ -25,7 +31,7 @@ jobs:
       contents: write
     uses: ./.github/workflows/website-media.yml
     with:
-      tag: ${{ github.ref_name }}
+      tag: ${{ inputs.tag || github.ref_name }}
 
   build:
     runs-on: windows-latest
@@ -34,6 +40,7 @@ jobs:
       # what builds the release.
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          ref: ${{ inputs.tag || github.ref }}
           persist-credentials: false
 
       # No build cache: a release is built from scratch.
@@ -169,6 +176,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
+          ref: ${{ inputs.tag || github.ref }}
           persist-credentials: false
       - name: Validate signing configuration
         shell: pwsh
@@ -288,6 +296,7 @@ jobs:
           path: dist
       - uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
         with:
+          tag_name: ${{ env.TAG }}
           body_path: dist/notes.md
           files: |
             dist/*.zip
