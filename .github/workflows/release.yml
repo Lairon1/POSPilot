@@ -67,6 +67,10 @@ jobs:
         shell: pwsh
         run: scripts/ci/test-release-discovery.ps1
 
+      - name: Latest MSI installer controls
+        shell: pwsh
+        run: scripts/ci/test-latest-install.ps1
+
       - name: Installer lifecycle controls
         shell: pwsh
         run: scripts/ci/test-install-lifecycle.ps1
@@ -116,6 +120,22 @@ jobs:
           $text = Get-Content CHANGELOG.md -Raw
           $match = [regex]::Match($text, "(?ms)^## \[$([regex]::Escape($version))\][^\n]*\n(.*?)(?=^## \[|\z)")
           $notes = if ($match.Success) { $match.Groups[1].Value.Trim() } else { "Release $version" }
+          $command = "irm https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/main/scripts/install-latest.ps1 | iex"
+          $msiName = "RustWTM-$version-x64.msi"
+          $msiUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:TAG/$msiName"
+          $notes = @(
+            $notes
+            ''
+            '### Quick install or update'
+            ''
+            'Run this command in PowerShell. It opens RustWTM when the installed version is current; otherwise it verifies the latest MSI, installs or updates it silently, and opens the app. Windows asks for permission to install the system service.'
+            ''
+            '```powershell'
+            $command
+            '```'
+            ''
+            "[Download the MSI]($msiUrl) and [its checksum](${msiUrl}.sha256)."
+          ) -join "`n"
           Set-Content -Path dist/notes.md -Value $notes
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0

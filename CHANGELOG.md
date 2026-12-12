@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Quick install and update**: one PowerShell command verifies the latest MSI,
+  installs or updates RustWTM and opens the app; an up-to-date installation
+  opens without reinstalling.
+
 ### Fixed
 
 - **Sensors name the missing PawnIO driver**: CPU temperature, power,

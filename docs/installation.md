@@ -29,6 +29,20 @@ expected workflow and tag. This step uses an authenticated GitHub CLI.
 [GitHub CLI verification options](https://cli.github.com/manual/gh_attestation_verify) ·
 [Historical 0.28.0 verification](release-provenance.md)
 
+## Quick install or update
+
+Run this in PowerShell to install the latest release, update an older version,
+or open an already current installation:
+
+```powershell
+irm https://raw.githubusercontent.com/Lairon1/TSC_WTM/main/scripts/install-latest.ps1 | iex
+```
+
+The command downloads the release MSI, verifies its SHA-256 checksum, and runs
+it with no installer dialogs. It then opens RustWTM. Windows still asks for
+permission to install the system service. When the latest version is already
+installed, the command opens it without downloading or reinstalling.
+
 After successful verification, open the MSI or run `msiexec /i $msi`. To
 upgrade the GUI, CLI and service together, close the GUI and run the new MSI.
 Uninstall from **Settings → Apps**. The installer preserves configuration and
