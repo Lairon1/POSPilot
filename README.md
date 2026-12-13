@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.svg" width="128" height="128" alt="POSPilot logo">
+  <img src="assets/pospilot-logo.png" width="360" alt="POSPilot logo">
 </p>
 
 <h1 align="center">POSPilot</h1>
