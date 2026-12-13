@@ -4,10 +4,15 @@
 
 <h1 align="center">POSPilot</h1>
 
-A Windows task manager and resource governor written in Rust. Inspect what
-your PC is doing, diagnose slowdowns, and apply resource policies in the
-background. The governor starts in dry-run mode so you can review its
-decisions before turning on enforcement.
+A Windows diagnostics workbench for service-center technicians who maintain
+POS checkout computers. POSPilot is designed to help inspect the full
+workstation: Windows, POS software, connected cash registers and peripherals,
+drivers, services and integrations.
+
+The current Rust app builds on a Windows task manager and resource governor.
+It provides the system monitoring and management features listed below;
+POS-specific checks for cash-register software, devices and integrations are
+still being developed.
 
 [Website](https://github.com/Lairon1/POSPilot) · [Downloads](https://github.com/Lairon1/POSPilot/releases/latest) ·
 [Changelog](CHANGELOG.md) · [Issues](https://github.com/Lairon1/POSPilot/issues)
@@ -31,7 +36,7 @@ extract the release ZIP and open `pospilot.exe`.
 
 [Verify a download, use the install script, or uninstall](docs/installation.md).
 
-## What you can do
+## Current capabilities
 
 - **Inspect processes.** Switch between a list, tree and app groups. Inspect
   threads, handles, modules, memory maps, hosted services and wait chains.
@@ -54,9 +59,9 @@ extract the release ZIP and open `pospilot.exe`.
 - **Monitor hardware.** Read temperatures, power, fan RPM and clocks where the
   provider supports them. Compatible devices can use opt-in fan curves.
   [Hardware setup and validation](docs/hardware.md) · [CPU controls](docs/cpu-controls.md)
-- **Use integrations.** The optional Telegram bot reports from allowed chats.
-  Use the CLI's local MCP server or configure a per-user AI provider for
-  reviewed diagnostic requests. [Telegram](docs/telegram.md) · [CLI, MCP and AI](docs/usage.md#cli)
+- **Use optional tools.** The Telegram bot reports from allowed chats. The CLI
+  also provides a local MCP server and per-user AI providers for reviewed
+  diagnostic requests. [Telegram](docs/telegram.md) · [CLI, MCP and AI](docs/usage.md#cli)
 
 ## Get started
 
