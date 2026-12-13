@@ -16,21 +16,21 @@ if (-not $releaseFunction -or -not $msiFunction) { throw 'Latest installer relea
 . ([ScriptBlock]::Create($releaseFunction.Extent.Text))
 . ([ScriptBlock]::Create($msiFunction.Extent.Text))
 
-$Repository = 'Lairon1/TSC_WTM'
+$Repository = 'Lairon1/POSPilot'
 $script:requests = [Collections.Generic.List[string]]::new()
 $script:hash = 'A' * 64
-$script:msiUrl = 'https://github.com/Lairon1/TSC_WTM/releases/download/v0.41.6/RustWTM-0.41.6-x64.msi'
+$script:msiUrl = 'https://github.com/Lairon1/POSPilot/releases/download/v0.41.6/POSPilot-0.41.6-x64.msi'
 $script:checksumUrl = $script:msiUrl + '.sha256'
 $script:release = [pscustomobject]@{
     tag_name = 'v0.41.6'
     assets = @(
-        [pscustomobject]@{ name = 'RustWTM-0.41.6-x64.msi'; browser_download_url = $script:msiUrl },
-        [pscustomobject]@{ name = 'RustWTM-0.41.6-x64.msi.sha256'; browser_download_url = $script:checksumUrl }
+        [pscustomobject]@{ name = 'POSPilot-0.41.6-x64.msi'; browser_download_url = $script:msiUrl },
+        [pscustomobject]@{ name = 'POSPilot-0.41.6-x64.msi.sha256'; browser_download_url = $script:checksumUrl }
     )
 }
 
 function Invoke-RestMethod { param($Uri, $Headers)
-    if ($Uri -cne 'https://api.github.com/repos/Lairon1/TSC_WTM/releases/latest') { throw "Unexpected release route: $Uri" }
+    if ($Uri -cne 'https://api.github.com/repos/Lairon1/POSPilot/releases/latest') { throw "Unexpected release route: $Uri" }
     $script:requests.Add($Uri)
     $script:release
 }
@@ -41,7 +41,7 @@ function Invoke-WebRequest { param($Uri, $OutFile, [switch]$UseBasicParsing)
         return
     }
     if ($Uri -cne $script:checksumUrl) { throw 'MSI checksum used a different release asset' }
-    [pscustomobject]@{ Content = (('a' * 64) + '  RustWTM-0.41.6-x64.msi') }
+    [pscustomobject]@{ Content = (('a' * 64) + '  POSPilot-0.41.6-x64.msi') }
 }
 function Get-FileHash { param($LiteralPath, $Algorithm) [pscustomobject]@{ Hash = $script:hash } }
 
@@ -49,13 +49,13 @@ $release = Get-LatestRelease
 if ($release.tag_name -cne 'v0.41.6' -or $script:requests.Count -ne 1) { throw 'Latest release lookup failed' }
 
 $script:requests.Clear()
-$path = Get-ReleaseMsi $release (Join-Path $env:TEMP 'rustwtm-msi-never-written')
-if ($script:requests.Count -ne 2 -or $path -notlike '*RustWTM-0.41.6-x64.msi') { throw 'MSI and checksum were not downloaded together' }
+$path = Get-ReleaseMsi $release (Join-Path $env:TEMP 'pospilot-msi-never-written')
+if ($script:requests.Count -ne 2 -or $path -notlike '*POSPilot-0.41.6-x64.msi') { throw 'MSI and checksum were not downloaded together' }
 
 $script:hash = 'B' * 64
 $script:requests.Clear()
 $rejected = $false
-try { $null = Get-ReleaseMsi $release (Join-Path $env:TEMP 'rustwtm-msi-never-written') }
+try { $null = Get-ReleaseMsi $release (Join-Path $env:TEMP 'pospilot-msi-never-written') }
 catch { if ($_.Exception.Message -notlike 'Checksum mismatch*') { throw }; $rejected = $true }
 if (-not $rejected) { throw 'An MSI with a bad checksum was accepted' }
 

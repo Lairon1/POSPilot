@@ -4,11 +4,11 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$project = Join-Path $root 'hardware/Wtm.Hardware/Wtm.Hardware.csproj'
+$project = Join-Path $root 'hardware/PosPilot.Hardware/PosPilot.Hardware.csproj'
 $output = if ([IO.Path]::IsPathRooted($OutputDir)) { $OutputDir } else { Join-Path $root $OutputDir }
 dotnet publish $project -c Release -r win-x64 --self-contained ($FrameworkDependent.IsPresent -eq $false).ToString().ToLowerInvariant() -p:RestoreLockedMode=true -o $output
 if ($LASTEXITCODE -ne 0) { throw 'Hardware provider build failed.' }
-$notices = @('RustWTM hardware provider: LibreHardwareMonitorLib 0.9.6 (MPL-2.0).',
+$notices = @('POSPilot hardware provider: LibreHardwareMonitorLib 0.9.6 (MPL-2.0).',
     'Unmodified upstream library. Source: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/3d331e3370efb858411f19511373eff65a218701',
     'The following upstream and .NET runtime license notices accompany this optional provider.')
 foreach ($file in Get-ChildItem (Join-Path $root 'hardware/licenses') -Filter '*.txt') {
@@ -43,5 +43,5 @@ foreach ($name in 'LICENSE.TXT', 'THIRD-PARTY-NOTICES.TXT') {
     elseif (-not $FrameworkDependent) { throw "Required runtime license notice missing: $file" }
 }
 $notices | Set-Content -LiteralPath (Join-Path $output 'PROVIDER-NOTICES.txt') -Encoding utf8
-& (Join-Path $output 'wtm-hardware.exe') --self-test
+& (Join-Path $output 'pospilot-hardware.exe') --self-test
 if ($LASTEXITCODE -ne 0) { throw 'Hardware provider self-test failed.' }

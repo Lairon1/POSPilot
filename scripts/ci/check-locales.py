@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate RustWTM GUI locale JSON files for syntax and key coverage."""
+"""Validate POSPilot GUI locale JSON files for syntax and key coverage."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-LOCALES_DIR = Path(__file__).resolve().parents[2] / "crates" / "wtm-gui" / "locales"
+LOCALES_DIR = Path(__file__).resolve().parents[2] / "crates" / "pospilot-gui" / "locales"
 REFERENCE_FILE = LOCALES_DIR / "tr.json"
 
 

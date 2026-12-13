@@ -32,7 +32,7 @@ def read_asset(asset, repository, tag, limit):
 
 
 def verify_existing(release, repository, tag, commit, reader=read_asset):
-    names = ("rustwtm-website-media.zip", "rustwtm-website-media.zip.sha256")
+    names = ("pospilot-website-media.zip", "pospilot-website-media.zip.sha256")
     assets = [next((asset for asset in release["assets"] if asset["name"] == name), None) for name in names]
     if not any(assets):
         return False
@@ -79,7 +79,7 @@ if __name__ == "__main__":
     parser.add_argument("--archive", type=Path)
     parser.add_argument("--check-existing", action="store_true")
     args = parser.parse_args()
-    if not re.fullmatch(r"v\d+\.\d+\.\d+", args.tag) or args.repository.lower() != "rustwtm/rustwtm":
+    if not re.fullmatch(r"v\d+\.\d+\.\d+", args.tag) or args.repository.lower() != "pospilot/pospilot":
         raise ValueError("Unexpected release destination")
     release = json.loads(gh("api", f"repos/{args.repository}/releases/tags/{args.tag}"))
     if release["draft"] or release["prerelease"] or release["tag_name"] != args.tag:

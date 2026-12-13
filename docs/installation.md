@@ -1,9 +1,9 @@
-# Install and verify RustWTM
+# Install and verify POSPilot
 
 ## MSI
 
-Download the versioned `RustWTM-VERSION-x64.msi` and its `.sha256` file from
-[GitHub Releases](https://github.com/RustWTM/RustWTM/releases/latest). The MSI
+Download the versioned `POSPilot-VERSION-x64.msi` and its `.sha256` file from
+[GitHub Releases](https://github.com/Lairon1/POSPilot/releases/latest). The MSI
 installs the GUI, CLI and governor service in Program Files, adds the command
 to PATH and creates a Start Menu shortcut. Windows asks for elevation.
 
@@ -12,13 +12,13 @@ Verify before running the installer:
 
 ```powershell
 $version = Read-Host 'Release version (without v)'
-$msi = "RustWTM-$version-x64.msi"
+$msi = "POSPilot-$version-x64.msi"
 $expected = ((Get-Content -LiteralPath "$msi.sha256" -Raw).Trim() -split '\s+')[0]
 $actual = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash
 if ($actual -ne $expected) { throw 'MSI checksum mismatch' }
 
-gh attestation verify $msi --repo RustWTM/RustWTM `
-  --signer-workflow RustWTM/RustWTM/.github/workflows/release.yml `
+gh attestation verify $msi --repo Lairon1/POSPilot `
+  --signer-workflow Lairon1/POSPilot/.github/workflows/release.yml `
   --source-ref "refs/tags/v$version" --deny-self-hosted-runners
 if ($LASTEXITCODE -ne 0) { throw 'MSI provenance verification failed' }
 ```
@@ -35,30 +35,30 @@ Run this in PowerShell to install the latest release, update an older version,
 or open an already current installation:
 
 ```powershell
-irm https://raw.githubusercontent.com/Lairon1/TSC_WTM/main/scripts/install-latest.ps1 | iex
+irm https://raw.githubusercontent.com/Lairon1/POSPilot/main/scripts/install-latest.ps1 | iex
 ```
 
 The command downloads the release MSI, verifies its SHA-256 checksum, and runs
-it with no installer dialogs. It then opens RustWTM. Windows still asks for
+it with no installer dialogs. It then opens POSPilot. Windows still asks for
 permission to install the system service. When the latest version is already
 installed, the command opens it without downloading or reinstalling.
 
 After successful verification, open the MSI or run `msiexec /i $msi`. To
 upgrade the GUI, CLI and service together, close the GUI and run the new MSI.
 Uninstall from **Settings → Apps**. The installer preserves configuration and
-history in `%ProgramData%\RustWTM` across upgrades and removal.
+history in `%ProgramData%\POSPilot` across upgrades and removal.
 
 The GUI and CLI require a matching service protocol. If the installed service
-is newer than the open window, close the window and reopen RustWTM from the
+is newer than the open window, close the window and reopen POSPilot from the
 installed shortcut. Update a portable copy to the matching release. If the
-service is older, update the installed package. If `wtm` reports a newer
-service, run `wtm.exe` from the same release as the installed service.
+service is older, update the installed package. If `pospilot-cli` reports a newer
+service, run `pospilot-cli.exe` from the same release as the installed service.
 
 ## Portable ZIP and install script
 
-The release also includes `rustwtm-x86_64-pc-windows-msvc.zip`, its checksum and
+The release also includes `pospilot-x86_64-pc-windows-msvc.zip`, its checksum and
 an attestation. Substitute the ZIP name for `$msi` in the verification commands
-above. Extract it and run `rustwtm.exe` for portable use.
+above. Extract it and run `pospilot.exe` for portable use.
 
 To choose install options, use the local `install.ps1` from the verified ZIP
 or a reviewed checkout. The script downloads the chosen tag's ZIP and checks
@@ -67,7 +67,7 @@ verified above, launch that MSI directly.
 
 ```powershell
 .\install.ps1 -Version "v$version"
-.\install.ps1 -DownloadOnly -Version "v$version" -InstallDir D:\Tools\RustWTM
+.\install.ps1 -DownloadOnly -Version "v$version" -InstallDir D:\Tools\POSPilot
 .\install.ps1 -FromSource .
 ```
 
@@ -80,19 +80,19 @@ files. If native cleanup fails, it reports the error and keeps the files
 available for a retry. Remove a portable copy by closing its programs and
 deleting its own directory.
 
-`-DownloadOnly` defaults to `%LOCALAPPDATA%\RustWTM\portable`. Close programs
+`-DownloadOnly` defaults to `%LOCALAPPDATA%\POSPilot\portable`. Close programs
 running from that directory before updating the portable files. Use a separate
 directory for each portable copy.
 
-A script upgrade must target the directory of the registered RustWTM service.
-`-NoService` is for a machine without a registered RustWTM service. Use
+A script upgrade must target the directory of the registered POSPilot service.
+`-NoService` is for a machine without a registered POSPilot service. Use
 `-DownloadOnly` for a separate copy alongside an existing installation.
 
 ## Build from source
 
 ```powershell
-git clone https://github.com/RustWTM/RustWTM
-cd RustWTM
+git clone https://github.com/Lairon1/POSPilot
+cd POSPilot
 cargo build --locked --release --workspace
 ./scripts/build-hardware.ps1 -OutputDir target/release/hardware
 ```

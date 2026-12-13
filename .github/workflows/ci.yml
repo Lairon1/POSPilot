@@ -46,19 +46,19 @@ jobs:
         env:
           # The runner is an elevated, disposable VM: also exercise service
           # install / uninstall, from the build folder.
-          RUSTWTM_SCM_TESTS: '1'
-          RUSTWTM_ALLOW_ANY_INSTALL_DIR: '1'
+          POSPILOT_SCM_TESTS: '1'
+          POSPILOT_ALLOW_ANY_INSTALL_DIR: '1'
 
       - name: Telegram build profiles
         shell: pwsh
         run: |
-          cargo test --locked -p wtm-service --no-default-features ipc_server::tests
+          cargo test --locked -p pospilot-service --no-default-features ipc_server::tests
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo clippy --locked -p wtm-service -p wtm-gui --all-targets --features telegram-control -- -D warnings
+          cargo clippy --locked -p pospilot-service -p pospilot-gui --all-targets --features telegram-control -- -D warnings
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo test --locked -p wtm-service --features telegram-control telegram::tests
+          cargo test --locked -p pospilot-service --features telegram-control telegram::tests
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo test --locked -p wtm-gui --features telegram-control telegram_settings::tests
+          cargo test --locked -p pospilot-gui --features telegram-control telegram_settings::tests
 
       - name: Hardware provider and watchdog checks
         shell: pwsh
@@ -114,8 +114,8 @@ jobs:
 
       - name: Coverage
         env:
-          RUSTWTM_SCM_TESTS: '1'
-          RUSTWTM_ALLOW_ANY_INSTALL_DIR: '1'
+          POSPILOT_SCM_TESTS: '1'
+          POSPILOT_ALLOW_ANY_INSTALL_DIR: '1'
         shell: pwsh
         run: |
           cargo llvm-cov --workspace --lcov --output-path lcov.info
@@ -151,17 +151,17 @@ jobs:
           dotnet tool restore
           dotnet wix extension add WixToolset.Util.wixext/5.0.2
           $version = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "([^"]+)"').Groups[1].Value
-          dotnet wix build installer/RustWTM.wxs -ext WixToolset.Util.wixext -arch x64 -d Version=$version -d BinDir=target/debug -o dist/RustWTM-test.msi
+          dotnet wix build installer/POSPilot.wxs -ext WixToolset.Util.wixext -arch x64 -d Version=$version -d BinDir=target/debug -o dist/POSPilot-test.msi
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Install, verify, uninstall
         shell: pwsh
-        run: scripts/ci/verify-install.ps1 -Mode msi -Msi dist/RustWTM-test.msi
+        run: scripts/ci/verify-install.ps1 -Mode msi -Msi dist/POSPilot-test.msi
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: installer-under-test
-          path: dist/RustWTM-test.msi
+          path: dist/POSPilot-test.msi
           if-no-files-found: error
 
       - name: Collect installer diagnostics
@@ -170,8 +170,8 @@ jobs:
         run: |
           New-Item -ItemType Directory -Path installer-diagnostics/service -Force | Out-Null
           Get-ChildItem -Path . -Filter *.log -File | Copy-Item -Destination installer-diagnostics
-          if (Test-Path -LiteralPath C:/ProgramData/RustWTM/logs) {
-            Get-ChildItem -LiteralPath C:/ProgramData/RustWTM/logs -File | Copy-Item -Destination installer-diagnostics/service
+          if (Test-Path -LiteralPath C:/ProgramData/POSPilot/logs) {
+            Get-ChildItem -LiteralPath C:/ProgramData/POSPilot/logs -File | Copy-Item -Destination installer-diagnostics/service
           }
       - uses: actions/upload-artifact@v6
         if: failure()
@@ -258,7 +258,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $asset = "RustWTM-${env:BASELINE_VERSION}-x64.msi"
+          $asset = "POSPilot-${env:BASELINE_VERSION}-x64.msi"
           gh release download "v${env:BASELINE_VERSION}" --repo "$env:GITHUB_REPOSITORY" --pattern $asset --dir dist/baseline
           if ($LASTEXITCODE -ne 0) { exit 1 }
           $actual = (Get-FileHash (Join-Path dist/baseline $asset) -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -267,11 +267,11 @@ jobs:
       - name: Upgrade, repair, reject downgrade, preserve data
         shell: pwsh
         env:
-          RUSTWTM_DISPOSABLE_INSTALL_TESTS: '1'
+          POSPILOT_DISPOSABLE_INSTALL_TESTS: '1'
         run: |
           $version = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "([^"]+)"').Groups[1].Value
-          $baseline = "dist/baseline/RustWTM-${env:BASELINE_VERSION}-x64.msi"
-          scripts/ci/verify-upgrade.ps1 -BaselineMsi $baseline -CandidateMsi dist/RustWTM-test.msi -BaselineVersion $env:BASELINE_VERSION -CandidateVersion $version -DisposableMachine
+          $baseline = "dist/baseline/POSPilot-${env:BASELINE_VERSION}-x64.msi"
+          scripts/ci/verify-upgrade.ps1 -BaselineMsi $baseline -CandidateMsi dist/POSPilot-test.msi -BaselineVersion $env:BASELINE_VERSION -CandidateVersion $version -DisposableMachine
 
       - name: Collect upgrade diagnostics
         if: failure()
@@ -279,8 +279,8 @@ jobs:
         run: |
           New-Item -ItemType Directory -Path upgrade-diagnostics -Force | Out-Null
           Get-ChildItem -Path . -Filter *.log -File | Copy-Item -Destination upgrade-diagnostics
-          if (Test-Path -LiteralPath C:/ProgramData/RustWTM/logs) {
-            Get-ChildItem -LiteralPath C:/ProgramData/RustWTM/logs -File | Copy-Item -Destination upgrade-diagnostics
+          if (Test-Path -LiteralPath C:/ProgramData/POSPilot/logs) {
+            Get-ChildItem -LiteralPath C:/ProgramData/POSPilot/logs -File | Copy-Item -Destination upgrade-diagnostics
           }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: failure()
@@ -313,8 +313,8 @@ jobs:
         run: |
           New-Item -ItemType Directory -Path installer-diagnostics/service -Force | Out-Null
           Get-ChildItem -Path . -Filter *.log -File | Copy-Item -Destination installer-diagnostics
-          if (Test-Path -LiteralPath C:/ProgramData/RustWTM/logs) {
-            Get-ChildItem -LiteralPath C:/ProgramData/RustWTM/logs -File | Copy-Item -Destination installer-diagnostics/service
+          if (Test-Path -LiteralPath C:/ProgramData/POSPilot/logs) {
+            Get-ChildItem -LiteralPath C:/ProgramData/POSPilot/logs -File | Copy-Item -Destination installer-diagnostics/service
           }
       - uses: actions/upload-artifact@v6
         if: failure()
@@ -335,16 +335,16 @@ jobs:
           persist-credentials: false
       - uses: Swatinem/rust-cache@v2
       - name: Render gauge DPI gallery
-        run: cargo test --locked -p wtm-gui --features visual-tests -j 2 render_gauge_review -- --test-threads=1 --nocapture
+        run: cargo test --locked -p pospilot-gui --features visual-tests -j 2 render_gauge_review -- --test-threads=1 --nocapture
       - name: Render localized product screens
-        run: cargo test --locked -p wtm-gui --features visual-tests -j 2 render_release_review -- --test-threads=1 --nocapture
+        run: cargo test --locked -p pospilot-gui --features visual-tests -j 2 render_release_review -- --test-threads=1 --nocapture
       - name: Render device dashboards
         env:
           WTM_EXPANSION_LANGS: en
           WTM_EXPANSION_CASES: light:wide:gpu,light:compact:disk-details,dark:wide:disk-details,dark:compact:memory
-        run: cargo test --locked -p wtm-gui --features visual-tests -j 2 render_product_expansion_review -- --test-threads=1 --nocapture
+        run: cargo test --locked -p pospilot-gui --features visual-tests -j 2 render_product_expansion_review -- --test-threads=1 --nocapture
       - name: Render quick setup and retry feedback
-        run: cargo test --locked -p wtm-gui --features visual-tests -j 2 render_onboarding -- --ignored --test-threads=1 --nocapture
+        run: cargo test --locked -p pospilot-gui --features visual-tests -j 2 render_onboarding -- --ignored --test-threads=1 --nocapture
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
@@ -376,7 +376,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          gh attestation verify dist/RustWTM-test.msi
+          gh attestation verify dist/POSPilot-test.msi
           --repo "$GITHUB_REPOSITORY"
           --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/ci.yml"
           --source-digest "$GITHUB_SHA"

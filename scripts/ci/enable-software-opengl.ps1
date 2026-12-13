@@ -6,12 +6,12 @@ $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -cne 'true' -or $env:RUNNER_OS -cne 'Windows') {
     throw 'Software OpenGL setup is limited to disposable GitHub Windows runners.'
 }
-$expected = [IO.Path]::GetFullPath((Join-Path $env:ProgramFiles 'RustWTM'))
+$expected = [IO.Path]::GetFullPath((Join-Path $env:ProgramFiles 'POSPilot'))
 if ([IO.Path]::GetFullPath($InstallDir) -ine $expected -or
-    -not (Test-Path -LiteralPath (Join-Path $InstallDir 'rustwtm.exe'))) {
-    throw 'Expected the protected disposable RustWTM installation.'
+    -not (Test-Path -LiteralPath (Join-Path $InstallDir 'pospilot.exe'))) {
+    throw 'Expected the protected disposable POSPilot installation.'
 }
-$stage = Join-Path $env:RUNNER_TEMP 'rustwtm-ci-mesa-26.2.6'
+$stage = Join-Path $env:RUNNER_TEMP 'pospilot-ci-mesa-26.2.6'
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
 $archive = Join-Path $stage 'mesa3d-26.2.6-release-mingw.7z'
 $url = 'https://github.com/pal1000/mesa-dist-win/releases/download/26.2.6/mesa3d-26.2.6-release-mingw.7z'

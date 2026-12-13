@@ -18,7 +18,7 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  ASSET: rustwtm-x86_64-pc-windows-msvc.zip
+  ASSET: pospilot-x86_64-pc-windows-msvc.zip
   # The tag, read from the environment rather than pasted into scripts.
   TAG: ${{ inputs.tag || github.ref_name }}
 
@@ -97,8 +97,8 @@ jobs:
       - name: Package
         shell: pwsh
         run: |
-          $stage = New-Item -ItemType Directory -Path dist/rustwtm -Force
-          Copy-Item target/release/rustwtm.exe, target/release/wtm.exe, target/release/wtm-service.exe $stage
+          $stage = New-Item -ItemType Directory -Path dist/pospilot -Force
+          Copy-Item target/release/pospilot.exe, target/release/pospilot-cli.exe, target/release/pospilot-service.exe $stage
           Copy-Item target/release/hardware $stage -Recurse
           Copy-Item docs $stage -Recurse
           Copy-Item screenshots $stage -Recurse
@@ -115,8 +115,8 @@ jobs:
           dotnet tool restore
           dotnet wix extension add WixToolset.Util.wixext/5.0.2
           $version = $env:TAG.TrimStart('v')
-          $msi = "RustWTM-$version-x64.msi"
-          dotnet wix build installer/RustWTM.wxs -ext WixToolset.Util.wixext -arch x64 -d Version=$version -d BinDir=target/release -o "dist/$msi"
+          $msi = "POSPilot-$version-x64.msi"
+          dotnet wix build installer/POSPilot.wxs -ext WixToolset.Util.wixext -arch x64 -d Version=$version -d BinDir=target/release -o "dist/$msi"
           if ($LASTEXITCODE -ne 0) { exit 1 }
           $hash = (Get-FileHash -Algorithm SHA256 "dist/$msi").Hash.ToLowerInvariant()
           Set-Content -Path "dist/$msi.sha256" -Value "$hash  $msi" -NoNewline
@@ -129,14 +129,14 @@ jobs:
           $match = [regex]::Match($text, "(?ms)^## \[$([regex]::Escape($version))\][^\n]*\n(.*?)(?=^## \[|\z)")
           $notes = if ($match.Success) { $match.Groups[1].Value.Trim() } else { "Release $version" }
           $command = "irm https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/main/scripts/install-latest.ps1 | iex"
-          $msiName = "RustWTM-$version-x64.msi"
+          $msiName = "POSPilot-$version-x64.msi"
           $msiUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:TAG/$msiName"
           $notes = @(
             $notes
             ''
             '### Quick install or update'
             ''
-            'Run this command in PowerShell. It opens RustWTM when the installed version is current; otherwise it verifies the latest MSI, installs or updates it silently, and opens the app. Windows asks for permission to install the system service.'
+            'Run this command in PowerShell. It opens POSPilot when the installed version is current; otherwise it verifies the latest MSI, installs or updates it silently, and opens the app. Windows asks for permission to install the system service.'
             ''
             '```powershell'
             $command
@@ -196,7 +196,7 @@ jobs:
           New-Item -ItemType Directory -Path dist/signed -Force | Out-Null
           "version=$($env:TAG.TrimStart('v'))" | Out-File $env:GITHUB_OUTPUT -Append
           'files<<FILES' | Out-File $env:GITHUB_OUTPUT -Append
-          foreach ($file in 'rustwtm.exe','wtm.exe','wtm-service.exe','hardware/wtm-hardware.exe') {
+          foreach ($file in 'pospilot.exe','pospilot-cli.exe','pospilot-service.exe','hardware/pospilot-hardware.exe') {
             (Resolve-Path -LiteralPath (Join-Path dist/payload $file)).Path | Out-File $env:GITHUB_OUTPUT -Append
           }
           'FILES' | Out-File $env:GITHUB_OUTPUT -Append
@@ -218,12 +218,12 @@ jobs:
       - name: Verify signed payload and rebuild MSI
         shell: pwsh
         run: |
-          $files = 'rustwtm.exe','wtm.exe','wtm-service.exe','hardware/wtm-hardware.exe' | ForEach-Object { Join-Path dist/payload $_ }
+          $files = 'pospilot.exe','pospilot-cli.exe','pospilot-service.exe','hardware/pospilot-hardware.exe' | ForEach-Object { Join-Path dist/payload $_ }
           scripts/ci/verify-signatures.ps1 -Path $files -ExpectedPublisher $env:EXPECTED_PUBLISHER -RequireTimestamp
           dotnet tool restore
           dotnet wix extension add WixToolset.Util.wixext/5.0.2
           $version = $env:TAG.TrimStart('v')
-          dotnet wix build installer/RustWTM.wxs -ext WixToolset.Util.wixext -arch x64 -d Version=$version -d BinDir=dist/payload -o "dist/signed/RustWTM-$version-x64.msi"
+          dotnet wix build installer/POSPilot.wxs -ext WixToolset.Util.wixext -arch x64 -d Version=$version -d BinDir=dist/payload -o "dist/signed/POSPilot-$version-x64.msi"
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Sign rebuilt installer
         uses: Azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
@@ -231,7 +231,7 @@ jobs:
           endpoint: ${{ vars.WINDOWS_SIGNING_ENDPOINT }}
           signing-account-name: ${{ vars.WINDOWS_SIGNING_ACCOUNT }}
           certificate-profile-name: ${{ vars.WINDOWS_SIGNING_PROFILE }}
-          files: ${{ github.workspace }}\dist\signed\RustWTM-${{ steps.prepare.outputs.version }}-x64.msi
+          files: ${{ github.workspace }}\dist\signed\POSPilot-${{ steps.prepare.outputs.version }}-x64.msi
           file-digest: SHA256
           timestamp-digest: SHA256
           exclude-environment-credential: true
@@ -239,7 +239,7 @@ jobs:
         shell: pwsh
         run: |
           $version = $env:TAG.TrimStart('v')
-          $msi = "RustWTM-$version-x64.msi"
+          $msi = "POSPilot-$version-x64.msi"
           scripts/ci/verify-signatures.ps1 -Path "dist/signed/$msi" -ExpectedPublisher $env:EXPECTED_PUBLISHER -RequireTimestamp
           Compress-Archive -Path 'dist/payload/*' -DestinationPath "dist/signed/$env:ASSET"
           foreach ($file in $env:ASSET,$msi) {

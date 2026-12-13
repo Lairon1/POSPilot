@@ -10,7 +10,7 @@ a planned item is not an implemented feature.
 | Applications | Current-user Store inventory, exact-ID WinGet discovery and reviewed selected updates | Implemented; discovery verified locally, installer execution requires disposable VM validation |
 | Incident history | Bounded persistent system/top-process replay, protection-event correlation, reviewed JSON copy | Implemented; persistence and failure-path tests included |
 | File locks | File/folder input/drop, Restart Manager owners and process navigation | Implemented with explicit partial-result limits; full handle/current-directory enumeration remains future work |
-| Policies | Visual rule editor, pure-engine preview, reviewed Work/Game/Battery profiles | Implemented; profile labels describe RustWTM policies, not Windows power plans |
+| Policies | Visual rule editor, pure-engine preview, reviewed Work/Game/Battery profiles | Implemented; profile labels describe POSPilot policies, not Windows power plans |
 | Experience | First-run guide, shortcut help, opt-in global show/hide, window refresh preferences, chart network units | Implemented; native global shortcut activation is not automated on the developer desktop |
 | Numeric tray | Independently enabled CPU/RAM percentages and selectable temperature, hidden-window updates, saved preferences | Implemented; selection/render/settings tests, native shell display remains a manual check |
 
@@ -79,11 +79,11 @@ installation. Native read-only smoke is separate from mutation proofs; privilege
 installation/update tests belong in disposable VMs. Each page must handle empty,
 loading, partial, unavailable, denied and stale states, narrow widths, both themes,
 keyboard operation and the supported interface languages. Update discovery retains
-repository identity 1425760656 and existing installer/service identities.
+repository identity 1494252777 and existing installer/service identities.
 
 The regular headless workspace review covers the localized layout matrix.
 The optional GPU review defaults to four captures on the developer machine.
-Set `RUSTWTM_VISUAL_VM=1` only in a disposable VM for a complete GPU matrix;
+Set `POSPILOT_VISUAL_VM=1` only in a disposable VM for a complete GPU matrix;
 never combine a long native graphics capture run with local compilation. A
 compiler allocation failure was observed during concurrent capture/compilation;
 the capture completed, but that is not evidence that the combined workload is

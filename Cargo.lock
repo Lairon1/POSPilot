@@ -5476,21 +5476,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
-name = "wtm-ai"
-version = "0.41.7"
+name = "pospilot-ai"
+version = "0.41.8"
 dependencies = [
  "serde",
  "serde_json",
  "toml 1.1.8+spec-1.1.0",
- "wtm-core",
- "wtm-ipc",
- "wtm-policy",
- "wtm-sys",
+ "pospilot-core",
+ "pospilot-ipc",
+ "pospilot-policy",
+ "pospilot-sys",
 ]
 
 [[package]]
-name = "wtm-cli"
-version = "0.41.7"
+name = "pospilot-cli"
+version = "0.41.8"
 dependencies = [
  "anyhow",
  "clap",
@@ -5498,27 +5498,27 @@ dependencies = [
  "ctrlc",
  "serde_json",
  "winresource",
- "wtm-ai",
- "wtm-core",
- "wtm-ipc",
- "wtm-policy",
- "wtm-sys",
+ "pospilot-ai",
+ "pospilot-core",
+ "pospilot-ipc",
+ "pospilot-policy",
+ "pospilot-sys",
 ]
 
 [[package]]
-name = "wtm-core"
-version = "0.41.7"
+name = "pospilot-core"
+version = "0.41.8"
 dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
  "winreg",
- "wtm-sys",
+ "pospilot-sys",
 ]
 
 [[package]]
-name = "wtm-gui"
-version = "0.41.7"
+name = "pospilot-gui"
+version = "0.41.8"
 dependencies = [
  "chrono",
  "eframe",
@@ -5533,38 +5533,38 @@ dependencies = [
  "tray-icon",
  "winreg",
  "winresource",
- "wtm-ai",
- "wtm-core",
- "wtm-ipc",
- "wtm-policy",
- "wtm-sys",
+ "pospilot-ai",
+ "pospilot-core",
+ "pospilot-ipc",
+ "pospilot-policy",
+ "pospilot-sys",
 ]
 
 [[package]]
-name = "wtm-ipc"
-version = "0.41.7"
+name = "pospilot-ipc"
+version = "0.41.8"
 dependencies = [
  "postcard",
  "serde",
- "wtm-core",
- "wtm-policy",
- "wtm-sys",
+ "pospilot-core",
+ "pospilot-policy",
+ "pospilot-sys",
 ]
 
 [[package]]
-name = "wtm-policy"
-version = "0.41.7"
+name = "pospilot-policy"
+version = "0.41.8"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
  "toml 1.1.8+spec-1.1.0",
  "toml_edit 0.25.17+spec-1.1.0",
- "wtm-core",
+ "pospilot-core",
 ]
 
 [[package]]
-name = "wtm-service"
-version = "0.41.7"
+name = "pospilot-service"
+version = "0.41.8"
 dependencies = [
  "anyhow",
  "clap",
@@ -5578,15 +5578,15 @@ dependencies = [
  "windows-service",
  "winreg",
  "winresource",
- "wtm-core",
- "wtm-ipc",
- "wtm-policy",
- "wtm-sys",
+ "pospilot-core",
+ "pospilot-ipc",
+ "pospilot-policy",
+ "pospilot-sys",
 ]
 
 [[package]]
-name = "wtm-sys"
-version = "0.41.7"
+name = "pospilot-sys"
+version = "0.41.8"
 dependencies = [
  "serde",
  "thiserror 2.0.21",

@@ -14,22 +14,22 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if (-not $DisposableMachine -or $env:GITHUB_ACTIONS -cne 'true' -or
-    $env:RUSTWTM_DISPOSABLE_INSTALL_TESTS -cne '1') {
+    $env:POSPILOT_DISPOSABLE_INSTALL_TESTS -cne '1') {
     throw 'Real installer tests require an explicitly enabled disposable GitHub Actions VM.'
 }
 if ($CandidateVersion -le $BaselineVersion) { throw 'Candidate must be newer than baseline' }
 $baseline = (Resolve-Path -LiteralPath $BaselineMsi).Path
 $candidate = (Resolve-Path -LiteralPath $CandidateMsi).Path
-$install = Join-Path $env:ProgramFiles 'RustWTM'
-$data = Join-Path $env:ProgramData 'RustWTM'
+$install = Join-Path $env:ProgramFiles 'POSPilot'
+$data = Join-Path $env:ProgramData 'POSPilot'
 $config = Join-Path $data 'config.toml'
 $database = Join-Path $data 'history.sqlite'
-if ((Get-Service RustWTM -ErrorAction SilentlyContinue) -or
+if ((Get-Service POSPilot -ErrorAction SilentlyContinue) -or
     (Test-Path -LiteralPath $install) -or (Test-Path -LiteralPath $config) -or
     (Test-Path -LiteralPath $database)) {
-    throw 'Upgrade test requires a clean VM without an existing RustWTM installation or data.'
+    throw 'Upgrade test requires a clean VM without an existing POSPilot installation or data.'
 }
-$fixture = 'rustwtm-upgrade-' + [Guid]::NewGuid().ToString('N') + '.exe'
+$fixture = 'pospilot-upgrade-' + [Guid]::NewGuid().ToString('N') + '.exe'
 function Assert([bool]$Condition, [string]$Message) {
     if (-not $Condition) { throw "ASSERTION FAILED: $Message" }
     Write-Host "ok - $Message"
@@ -47,12 +47,12 @@ function Msi([string]$Operation, [string]$File, [string]$Log, [switch]$ExpectFai
     else { Assert ($p.ExitCode -eq 0) "$Operation completed without reboot (got $($p.ExitCode))" }
 }
 function Installed([version]$Version) {
-    Wait-Until { (Get-Service RustWTM -ErrorAction SilentlyContinue).Status -eq 'Running' } 'service running'
-    $cli = Join-Path $install 'wtm.exe'
+    Wait-Until { (Get-Service POSPilot -ErrorAction SilentlyContinue).Status -eq 'Running' } 'service running'
+    $cli = Join-Path $install 'pospilot-cli.exe'
     $actual = & $cli --version
-    Assert ($LASTEXITCODE -eq 0 -and $actual -ceq "wtm $Version") "installed CLI version $Version"
-    $actual = & (Join-Path $install 'wtm-service.exe') --version
-    Assert ($LASTEXITCODE -eq 0 -and $actual -ceq "wtm-service $Version") "installed service binary version $Version"
+    Assert ($LASTEXITCODE -eq 0 -and $actual -ceq "pospilot-cli $Version") "installed CLI version $Version"
+    $actual = & (Join-Path $install 'pospilot-service.exe') --version
+    Assert ($LASTEXITCODE -eq 0 -and $actual -ceq "pospilot-service $Version") "installed service binary version $Version"
     Wait-Until { & $cli history --hours 1 -n 10000 *> $null; $LASTEXITCODE -eq 0 } 'verified service IPC'
 }
 $sqlite = @'
@@ -70,7 +70,7 @@ function Check-Preserved {
     Assert ((Get-FileHash -LiteralPath $config -Algorithm SHA256).Hash -ceq $script:configHash) 'configuration bytes retained'
     & python -c $sqlite $database $fixture 'assert'
     Assert ($LASTEXITCODE -eq 0) 'persistent history values retained'
-    $history = & (Join-Path $install 'wtm.exe') history --hours 1 -n 10000
+    $history = & (Join-Path $install 'pospilot-cli.exe') history --hours 1 -n 10000
     Assert ($LASTEXITCODE -eq 0 -and [bool]($history | Select-String -SimpleMatch $fixture)) 'history fixture readable over service IPC'
 }
 function Check-AdministratorTasks {
@@ -83,11 +83,11 @@ function Check-AdministratorTasks {
     $folder = $scheduler.GetFolder('\')
     $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
     foreach ($kind in @('Open', 'Logon')) {
-        $task = $folder.GetTask("RustWTM-Administrator-$kind-$sid")
+        $task = $folder.GetTask("POSPilot-Administrator-$kind-$sid")
         $definition = $task.Definition
         $arguments = if ($kind -ceq 'Open') { '--scheduled-open' } else { '--scheduled-open --background' }
         Assert ((UserSid $definition.Principal.UserId) -ceq $sid -and $definition.Principal.LogonType -eq 3 -and $definition.Principal.RunLevel -eq 1) "$kind task uses current interactive user at highest privilege (user=$($definition.Principal.UserId), logon=$($definition.Principal.LogonType), level=$($definition.Principal.RunLevel))"
-        Assert ($definition.Actions.Count -eq 1 -and $definition.Actions.Item(1).Path -ieq (Join-Path $install 'rustwtm.exe') -and $definition.Actions.Item(1).Arguments -ceq $arguments) "$kind task uses fixed installed GUI and arguments"
+        Assert ($definition.Actions.Count -eq 1 -and $definition.Actions.Item(1).Path -ieq (Join-Path $install 'pospilot.exe') -and $definition.Actions.Item(1).Arguments -ceq $arguments) "$kind task uses fixed installed GUI and arguments"
         Assert ($definition.Triggers.Count -eq [int]($kind -ceq 'Logon')) "$kind task has only the expected trigger"
         if ($kind -ceq 'Logon') { Assert ((UserSid $definition.Triggers.Item(1).UserId) -ceq $sid) 'logon trigger belongs to the current user' }
         $security = [Security.AccessControl.RawSecurityDescriptor]::new($task.GetSecurityDescriptor(7))
@@ -108,12 +108,12 @@ function Check-AdministratorTasks {
 Msi '/i' $baseline 'upgrade-baseline.log'
 Installed $BaselineVersion
 Wait-Until { Test-Path -LiteralPath $database } 'history database creation'
-Stop-Service RustWTM
+Stop-Service POSPilot
 Add-Content -LiteralPath $config -Value "`n# Owned upgrade retention fixture: $fixture"
 $script:configHash = (Get-FileHash -LiteralPath $config -Algorithm SHA256).Hash
 & python -c $sqlite $database $fixture 'seed'
 Assert ($LASTEXITCODE -eq 0) 'history fixture seeded while service stopped'
-Start-Service RustWTM
+Start-Service POSPilot
 Installed $BaselineVersion
 Check-Preserved
 Msi '/i' $candidate 'upgrade-candidate.log'
@@ -122,14 +122,14 @@ Check-Preserved
 # Real persistent privileged tasks are tested only behind this script's
 # disposable-VM guard. Repeat configuration to verify existing-task validation.
 foreach ($attempt in 1..2) {
-    $startup = & (Join-Path $install 'wtm.exe') gui-startup --administrator true --autostart true
+    $startup = & (Join-Path $install 'pospilot-cli.exe') gui-startup --administrator true --autostart true
     Assert ($LASTEXITCODE -eq 0) "administrator startup configuration attempt $attempt"
     $settings = $startup | ConvertFrom-Json
     Assert ($settings.administrator -and $settings.autostart) 'administrator and logon preferences remembered'
     Check-AdministratorTasks
 }
 $taskManagerKey = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe'
-& (Join-Path $install 'wtm.exe') task-manager --enable
+& (Join-Path $install 'pospilot-cli.exe') task-manager --enable
 Assert ($LASTEXITCODE -eq 0) 'Task Manager replacement configured before repair'
 $taskManagerDebugger = (Get-ItemPropertyValue $taskManagerKey -Name Debugger)
 Msi '/fa' $candidate 'upgrade-repair.log'
@@ -143,13 +143,13 @@ Check-Preserved
 Check-AdministratorTasks
 Assert ((Get-ItemPropertyValue $taskManagerKey -Name Debugger) -ceq $taskManagerDebugger) 'rejected downgrade preserves Task Manager replacement'
 Msi '/x' $candidate 'upgrade-uninstall.log'
-Wait-Until { -not (Get-Service RustWTM -ErrorAction SilentlyContinue) } 'service removal'
+Wait-Until { -not (Get-Service POSPilot -ErrorAction SilentlyContinue) } 'service removal'
 Assert (Test-Path -LiteralPath $config) 'configuration retained after uninstall'
 Assert ((Get-FileHash -LiteralPath $config -Algorithm SHA256).Hash -ceq $script:configHash) 'configuration unchanged after uninstall'
 & python -c $sqlite $database $fixture 'assert'
 Assert ($LASTEXITCODE -eq 0) 'history retained after uninstall'
-Assert (-not (Test-Path -LiteralPath (Join-Path $install 'wtm-service.exe'))) 'installed service binary removed'
-$remaining = @(Get-ScheduledTask | Where-Object { $_.TaskName -like 'RustWTM-Administrator-*' })
+Assert (-not (Test-Path -LiteralPath (Join-Path $install 'pospilot-service.exe'))) 'installed service binary removed'
+$remaining = @(Get-ScheduledTask | Where-Object { $_.TaskName -like 'POSPilot-Administrator-*' })
 Assert ($remaining.Count -eq 0) 'uninstall removed administrator launch tasks'
 Assert ($null -eq (Get-ItemProperty $taskManagerKey -Name Debugger -ErrorAction SilentlyContinue)) 'uninstall restored Windows Task Manager'
 Write-Host 'Upgrade / repair / downgrade rejection / uninstall retention verification passed.'

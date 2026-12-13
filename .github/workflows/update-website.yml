@@ -38,8 +38,8 @@ jobs:
         with:
           client-id: ${{ vars.WEBSITE_SYNC_APP_CLIENT_ID }}
           private-key: ${{ secrets.WEBSITE_SYNC_APP_PRIVATE_KEY }}
-          owner: RustWTM
-          repositories: rustwtm-site
+          owner: POSPilot
+          repositories: pospilot-site
           permission-actions: write
       - name: Request a website content check
         env:
@@ -47,7 +47,7 @@ jobs:
         run: |
           for delay in 0 5 15; do
             sleep "$delay"
-            if gh workflow run deploy.yml --repo RustWTM/rustwtm-site --ref main -F check_only=true; then
+            if gh workflow run deploy.yml --repo POSPilot/pospilot-site --ref main -F check_only=true; then
               echo 'Website update requested. The receiver revalidates official product content.'
               exit 0
             fi

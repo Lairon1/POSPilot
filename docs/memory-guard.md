@@ -16,7 +16,7 @@ leave Memory Guard off. Existing explicit settings are preserved, including
 Run the Windows test from the workspace root:
 
 ```powershell
-cargo test -j 2 --locked -p wtm-sys --test memory_trim_cost -- --ignored --nocapture --test-threads=1
+cargo test -j 2 --locked -p pospilot-sys --test memory_trim_cost -- --ignored --nocapture --test-threads=1
 ```
 
 It touches one byte per 4 KiB page in a fixed 32 MiB buffer, trims only its own

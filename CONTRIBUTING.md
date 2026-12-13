@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in RustWTM!
+Thanks for your interest in POSPilot!
 
 ## Setup
 
@@ -36,11 +36,11 @@ service without Telegram, and the custom control build. [Build profiles](docs/te
 
 ## Guidelines
 
-- All `unsafe` code lives in `wtm-sys`. Every `unsafe` block needs a
+- All `unsafe` code lives in `pospilot-sys`. Every `unsafe` block needs a
   `// SAFETY:` comment (`clippy::undocumented_unsafe_blocks` is enabled).
-- Decision logic belongs in `wtm-policy` and must stay pure (no system calls)
+- Decision logic belongs in `pospilot-policy` and must stay pure (no system calls)
   so it can be unit-tested.
-- Anything that changes a process must go through `wtm_core::control`, which
+- Anything that changes a process must go through `pospilot_core::control`, which
   enforces the protection rules and PID-reuse checks.
 - New behaviour that can affect running processes must respect `dry_run`.
 - Add an entry under **Unreleased** in `CHANGELOG.md`.

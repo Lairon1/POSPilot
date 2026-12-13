@@ -34,7 +34,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
-        run: python3 scripts/ci/publish-website-media.py --repository RustWTM/RustWTM --tag "$TAG" --check-existing
+        run: python3 scripts/ci/publish-website-media.py --repository POSPilot/POSPilot --tag "$TAG" --check-existing
   render:
     needs: existing
     if: >-
@@ -69,16 +69,16 @@ jobs:
           workspaces: product -> target
       - name: Render every navigation page in both themes
         working-directory: product
-        run: cargo test --locked -p wtm-gui --features visual-tests -j 2 render_release_review -- --test-threads=1 --nocapture
+        run: cargo test --locked -p pospilot-gui --features visual-tests -j 2 render_release_review -- --test-threads=1 --nocapture
       - name: Render device dashboards
         working-directory: product
         env:
           WTM_EXPANSION_LANGS: en
           WTM_EXPANSION_CASES: light:wide:gpu,light:compact:disk-details,dark:wide:disk-details,dark:compact:memory
-        run: cargo test --locked -p wtm-gui --features visual-tests -j 2 render_product_expansion_review -- --test-threads=1 --nocapture
+        run: cargo test --locked -p pospilot-gui --features visual-tests -j 2 render_product_expansion_review -- --test-threads=1 --nocapture
       - name: Render quick setup
         working-directory: product
-        run: cargo test --locked -p wtm-gui --features visual-tests -j 2 render_onboarding -- --ignored --test-threads=1 --nocapture
+        run: cargo test --locked -p pospilot-gui --features visual-tests -j 2 render_onboarding -- --ignored --test-threads=1 --nocapture
       - name: Package exact-release website images
         shell: pwsh
         run: |
@@ -86,12 +86,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tooling/scripts/ci/test-website-media.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python tooling/scripts/ci/build-website-media.py --product product --renders product/target --tag "$env:TAG" --output dist/rustwtm-website-media.zip
+          python tooling/scripts/ci/build-website-media.py --product product --renders product/target --tag "$env:TAG" --output dist/pospilot-website-media.zip
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: website-media
-          path: dist/rustwtm-website-media.zip*
+          path: dist/pospilot-website-media.zip*
           if-no-files-found: error
   publish-backfill:
     if: >-
@@ -120,4 +120,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
-        run: python3 scripts/ci/publish-website-media.py --repository RustWTM/RustWTM --tag "$TAG" --archive dist/rustwtm-website-media.zip
+        run: python3 scripts/ci/publish-website-media.py --repository POSPilot/POSPilot --tag "$TAG" --archive dist/pospilot-website-media.zip

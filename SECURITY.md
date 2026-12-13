@@ -1,12 +1,12 @@
 # Security policy
 
-RustWTM's service runs as LocalSystem and can change or terminate processes,
+POSPilot's service runs as LocalSystem and can change or terminate processes,
 so security issues are taken seriously.
 
 ## Reporting a vulnerability
 
 Please **do not** open a public issue. Report privately through
-[GitHub security advisories](https://github.com/rustwtm/rustwtm/security/advisories/new)
+[GitHub security advisories](https://github.com/Lairon1/POSPilot/security/advisories/new)
 or by email to info@oxog.net. Include steps to reproduce and the
 affected version.
 
@@ -22,10 +22,10 @@ Only the latest release receives fixes.
 - Process detail queries are executed while impersonating the client.
 - The pipe rejects remote clients, is created with
   `FILE_FLAG_FIRST_PIPE_INSTANCE` and always keeps an instance open, and
-  clients verify that the server is the installed `RustWTM` service.
-- The data directory (`%ProgramData%\RustWTM`, containing `config.toml` and
+  clients verify that the server is the installed `POSPilot` service.
+- The data directory (`%ProgramData%\POSPilot`, containing `config.toml` and
   the usage history) is writable only by SYSTEM and Administrators.
-- Core Windows processes, critical processes and RustWTM itself can never be
+- Core Windows processes, critical processes and POSPilot itself can never be
   throttled, suspended or terminated.
 - Automatic enforcement starts in dry-run mode, and Memory Guard needs a
   separate opt-in. A working-set trim can be observed in Events. Actions
@@ -49,7 +49,7 @@ products. [Task Manager integration and restore](docs/task-manager.md)
 For a suspected false positive, record the release, artifact SHA-256,
 detection name and the user action that preceded it. Keep normal Windows
 protections enabled and submit the verified artifact through the security
-vendor's reporting channel. [Verify RustWTM](docs/installation.md) ·
+vendor's reporting channel. [Verify POSPilot](docs/installation.md) ·
 [Microsoft file submission](https://www.microsoft.com/en-us/wdsi/filesubmission)
 
 ## Service compatibility and review

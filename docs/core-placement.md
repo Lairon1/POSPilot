@@ -20,15 +20,15 @@ Decide, in one place, which cores each app runs on:
 
 ## What exists
 
-- `wtm-sys::cpu`: `Topology` of logical CPUs with CPU Set id, group,
+- `pospilot-sys::cpu`: `Topology` of logical CPUs with CPU Set id, group,
   index, physical `core` and efficiency class; `CoreSelection` tiers;
   `rescue_split`.
-- `wtm-core::control::{confine_cpu_sets, release_cpu_sets}`: process
+- `pospilot-core::control::{confine_cpu_sets, release_cpu_sets}`: process
   default CPU Sets, refusing a process that chose CPU Sets of its own and
   releasing only sets that are still ours. Used by the rescue core alone.
 - `set_affinity` / `set_core_affinity`: one-shot hard affinity from the
   Processes menu and the inspector; not recorded, never undone.
-- `wtm-policy` rules match one process at a time (`RuleEngine`); the
+- `pospilot-policy` rules match one process at a time (`RuleEngine`); the
   service's `Executor` records what each source applied and undoes it
   when a rule changes, a process exits or the service stops. It has no
   affinity state.
@@ -83,7 +83,7 @@ last wrote has changed them itself and is let go the same way.
 
 ## The plan
 
-A pure function in `wtm-policy` (`placement.rs`), evaluated every sample
+A pure function in `pospilot-policy` (`placement.rs`), evaluated every sample
 and tested without touching a process:
 
 ```text
@@ -102,7 +102,7 @@ plan(topology, running processes, entries, rescue state) -> {process: cpus, why}
 3. **Reserved cores** of each running owner come next: the owner gets
    them (or keeps all cores, `owner_only = false`), and every other
    process that the rescue core would confine (`ReserveConfig::confines`:
-   not protected, not RustWTM, not exempt) is kept off them. Two owners
+   not protected, not POSPilot, not exempt) is kept off them. Two owners
    asking for the same core: the earlier entry wins; the later one gets
    what is left and an event says so.
 4. **Separation groups.** The running members split the cores left:
@@ -171,28 +171,28 @@ reserved cores that would leave fewer than one core for everything else.
   put back. A process the plan places shows its manual choice as "chose
   its own cores" and is left alone. Whether manual choices should become
   recorded and undone is an open question.
-- `wtm cores` prints the topology and the current plan; `wtm cores
+- `pospilot-cli cores` prints the topology and the current plan; `pospilot-cli cores
   explain <pid>` says why a process has its cores.
 - A **Cores** page under *Protect*: physical cores as tiles (tier,
   processor numbers, load), outlined in the colour of the reservation or
   app holding them; the plan as a table (processors, CPU Sets or hard
   affinity, the entries that placed it), what cannot be met and what is
-  left alone; the entries with an editor (`wtm_policy::set_entry` /
+  left alone; the entries with an editor (`pospilot_policy::set_entry` /
   `remove_entry`, TOML-preserving as Limits' editor is). Before an entry
   is saved the editor runs the plan on the processes running now and says
   which apps would get which processors. The page calls the three kinds
   *Keep on cores*, *Keep apart* and *Reserve cores*; the event log and
-  `wtm cores` keep the TOML names (`pin`, `separate`, `reserve_cores`),
+  `pospilot-cli cores` keep the TOML names (`pin`, `separate`, `reserve_cores`),
   which the window translates. In all 26 languages.
 
 ## Phases
 
 0. Hardware checks above: done; they make `tree` necessary.
-1. `wtm-policy`: entry types, validation, the plan and its tests. Done.
-2. `wtm-service` placement executor with its crash record, the rescue
+1. `pospilot-policy`: entry types, validation, the plan and its tests. Done.
+2. `pospilot-service` placement executor with its crash record, the rescue
    core's writes moved into it (its tests unchanged), events and restore
    paths. Done.
-3. Protocol 19, status, `wtm cores`. Done.
+3. Protocol 19, status, `pospilot-cli cores`. Done.
 4. The Cores page, its editor and preview; translations. Done.
 5. Review renders in English, Turkish and German; 0.37.0.
 

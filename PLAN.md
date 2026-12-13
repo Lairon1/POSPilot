@@ -1,4 +1,4 @@
-# RustWTM — Implementation Plan
+# POSPilot — Implementation Plan
 
 A full-featured Windows Task Manager written in Rust, with a background
 governor that keeps the machine from being pinned at 100% CPU by throttling,
@@ -14,17 +14,17 @@ processes from running at all.
 | UI language | English, Turkish, German, French and Spanish |
 | Scope | Single local machine (no remote management) |
 | Process blocking | ETW start-trace + IFEO first; kernel driver deferred (optional, Phase 8) |
-| Win32 bindings | `windows` crate (official), all `unsafe` confined to `wtm-sys` |
+| Win32 bindings | `windows` crate (official), all `unsafe` confined to `pospilot-sys` |
 
 ## Architecture
 
 ```
 ┌────────────────────┐   Named pipe IPC   ┌────────────────────────────┐
-│  wtm-gui (egui)    │ ◄────────────────► │  wtm-service (SYSTEM)      │
+│  pospilot-gui (egui)    │ ◄────────────────► │  pospilot-service (SYSTEM)      │
 │  user session      │   (serde/postcard) │  • Process sampler         │
 └────────────────────┘                    │  • CPU governor            │
 ┌────────────────────┐                    │  • Rule engine             │
-│  wtm-cli           │ ◄────────────────► │  • Blocking (ETW / IFEO)   │
+│  pospilot-cli           │ ◄────────────────► │  • Blocking (ETW / IFEO)   │
 └────────────────────┘                    │  • Event log (SQLite)      │
                                           └────────────────────────────┘
 ```
@@ -35,13 +35,13 @@ Enforcement lives in the service so it keeps working when the GUI is closed.
 
 | Crate | Responsibility |
 |---|---|
-| `wtm-sys` | Thin, safe wrappers over Win32 / NT APIs. The only crate with `unsafe`. |
-| `wtm-core` | Process model, sampler (CPU %, rates), process tree, actions |
-| `wtm-policy` | Rule engine, TOML config, governor and pure decision logic |
-| `wtm-ipc` | Protocol types, named-pipe client/server |
-| `wtm-service` | Windows service, governor, watchdog |
-| `wtm-gui` | egui front-end |
-| `wtm-cli` | `wtm list`, `wtm top`, `wtm kill`, `wtm limit`, ... |
+| `pospilot-sys` | Thin, safe wrappers over Win32 / NT APIs. The only crate with `unsafe`. |
+| `pospilot-core` | Process model, sampler (CPU %, rates), process tree, actions |
+| `pospilot-policy` | Rule engine, TOML config, governor and pure decision logic |
+| `pospilot-ipc` | Protocol types, named-pipe client/server |
+| `pospilot-service` | Windows service, governor, watchdog |
+| `pospilot-gui` | egui front-end |
+| `pospilot-cli` | `pospilot-cli list`, `pospilot-cli top`, `pospilot-cli kill`, `pospilot-cli limit`, ... |
 
 ## Data collection
 
@@ -79,7 +79,7 @@ Enforcement lives in the service so it keeps working when the GUI is closed.
    cooldowns, and roll limits back when load recovers. The service itself runs
    at high priority.
 3. **Safety:** a hard-coded protected list (System, smss, csrss, wininit,
-   services, lsass, winlogon, dwm, RustWTM itself); PPL processes handled
+   services, lsass, winlogon, dwm, POSPilot itself); PPL processes handled
    gracefully; **dry-run mode is the default** on first install; configurable
    policy for the foreground app.
 
@@ -142,9 +142,9 @@ is read-only and local; its histories are not persisted.
 
 | Phase | Scope | Deliverable |
 |---|---|---|
-| 0 | Workspace, lints, toolchain, `wtm-sys` skeleton | Builds clean |
-| 1 | Process enumeration, CPU/memory/disk sampling | `wtm list`, `wtm top` |
-| 2 | Actions: kill, kill tree, suspend, priority, affinity, EcoQoS, job caps | `wtm limit <pid> 20` |
+| 0 | Workspace, lints, toolchain, `pospilot-sys` skeleton | Builds clean |
+| 1 | Process enumeration, CPU/memory/disk sampling | `pospilot-cli list`, `pospilot-cli top` |
+| 2 | Actions: kill, kill tree, suspend, priority, affinity, EcoQoS, job caps | `pospilot-cli limit <pid> 20` |
 | 3 | Windows service, governor, rule engine, dry-run | MVP: machine never pinned |
 | 4 | IPC + egui GUI: Processes, Performance, Details | Usable task manager |
 | 5 | Blocking (ETW + IFEO), event log, notifications | Blocking works |
@@ -156,16 +156,16 @@ is read-only and local; its histories are not persisted.
 
 - [x] Phase 0
 - [x] Phase 1
-- [x] Phase 2 — `wtm info|kill [--tree]|suspend|resume|priority|affinity|eco|limit`
-- [x] Phase 3 — `wtm-policy` (config, rules, governor) + `wtm-service` (SCM, console mode, hot reload, rollback on stop)
-- [x] Phase 4 — per-source executor (governor/rule/manual limits compose), `wtm-ipc` named-pipe protocol, egui GUI (`rustwtm`)
+- [x] Phase 2 — `pospilot-cli info|kill [--tree]|suspend|resume|priority|affinity|eco|limit`
+- [x] Phase 3 — `pospilot-policy` (config, rules, governor) + `pospilot-service` (SCM, console mode, hot reload, rollback on stop)
+- [x] Phase 4 — per-source executor (governor/rule/manual limits compose), `pospilot-ipc` named-pipe protocol, egui GUI (`pospilot`)
 - [x] Phase 5 — fast start watcher (250 ms), notable events, desktop notifications,
   tray icon and IFEO-based image-name blocking. A custom kernel driver remains optional.
 - [x] Phase 6 — Users, Services (start/stop/startup type), Network and Startup apps tabs are implemented.
   App history: service records per-minute per-app usage to `history.sqlite` (retention `history_days`);
   `[insights]` flags chronic CPU and steady memory growth (slope + R² fit) and applies actions (source `Insight`);
-  GUI "App history" tab and `wtm history`.
-  GPU: per-process busiest-engine % and dedicated memory via PDH (Processes column, Performance graph, `wtm list`).
+  GUI "App history" tab and `pospilot-cli history`.
+  GPU: per-process busiest-engine % and dedicated memory via PDH (Processes column, Performance graph, `pospilot-cli list`).
   Startup apps tab: list Run keys / Startup folders, enable/disable via StartupApproved (like Task Manager).
 - [~] Phase 7 — done: data-dir ACL, service recovery actions, pipe server verification,
   notification AppUserModelID, install/uninstall scripts, CI and release workflows.

@@ -1,4 +1,4 @@
-# RustWTM desktop experience plan
+# POSPilot desktop experience plan
 
 Status: roadmap with an initial visual subset implemented in source; see below.
 Current source has since added the [product expansion](product-expansion.md):
@@ -52,7 +52,7 @@ for the exact delivered subset and remaining boundaries.
 
 ## Outcome
 
-Make RustWTM easier to read, inspect and diagnose during everyday use while
+Make POSPilot easier to read, inspect and diagnose during everyday use while
 preserving its governor, rescue core, process protections and low overhead.
 Keep the existing Rust/egui architecture, orange brand accent and resource
 palette. Build original components within the current application.
@@ -88,23 +88,23 @@ window preferences; see [the settings guide](display-preferences.md).
 
 ### Implementation anchors
 
-- GUI shell, preferences, details and Performance: `crates/wtm-gui/src/app.rs`.
-- Shared colours, cards, gauges and sparklines: `crates/wtm-gui/src/theme.rs`;
-  navigation drawing: `crates/wtm-gui/src/navigation.rs`.
+- GUI shell, preferences, details and Performance: `crates/pospilot-gui/src/app.rs`.
+- Shared colours, cards, gauges and sparklines: `crates/pospilot-gui/src/theme.rs`;
+  navigation drawing: `crates/pospilot-gui/src/navigation.rs`.
 - Process filtering, row cache, grouping and columns:
-  `crates/wtm-gui/src/processes.rs`.
-- App history, services, startup and connections: `crates/wtm-gui/src/views.rs`.
-- Background collection and command dispatch: `crates/wtm-gui/src/backend.rs`.
-- System/process model: `crates/wtm-core/src/model.rs`; recent samples and wire
-  requests: `crates/wtm-ipc/src/lib.rs`.
-- SQLite recording/queries: `crates/wtm-service/src/history.rs`; request
-  authorization and history query windows: `crates/wtm-service/src/ipc_server.rs`.
-- Existing native device collection: `crates/wtm-sys/src/disk.rs`;
-  hardware capabilities: `crates/wtm-core/src/hardware.rs`.
+  `crates/pospilot-gui/src/processes.rs`.
+- App history, services, startup and connections: `crates/pospilot-gui/src/views.rs`.
+- Background collection and command dispatch: `crates/pospilot-gui/src/backend.rs`.
+- System/process model: `crates/pospilot-core/src/model.rs`; recent samples and wire
+  requests: `crates/pospilot-ipc/src/lib.rs`.
+- SQLite recording/queries: `crates/pospilot-service/src/history.rs`; request
+  authorization and history query windows: `crates/pospilot-service/src/ipc_server.rs`.
+- Existing native device collection: `crates/pospilot-sys/src/disk.rs`;
+  hardware capabilities: `crates/pospilot-core/src/hardware.rs`.
 
 These are extension points, not instructions to grow `app.rs` further. Extract
 new focused modules as each milestone lands. New native API calls belong in
-`wtm-sys`; models/aggregation belong in core, service or policy as appropriate.
+`pospilot-sys`; models/aggregation belong in core, service or policy as appropriate.
 
 ## Visual and interaction direction
 
@@ -333,7 +333,7 @@ For folder trees and unresolved cases, offer an explicit deeper scan with
 bounded traversal and handle inspection; explain partial results and scope.
 Do not follow junctions or symbolic links recursively by default.
 
-Native APIs live in a new `wtm-sys` wrapper. Potentially blocking handle-name
+Native APIs live in a new `pospilot-sys` wrapper. Potentially blocking handle-name
 queries run in a dedicated helper with a deadline, not abandoned threads in
 the GUI or service. Allow one investigation at a time, bounded result pages
 and cancellation. Initial proposal: 10-second scan budget, 1,000 displayed
@@ -385,7 +385,7 @@ fire while being edited or trigger destructive actions from a text field.
 
 Acceptance: hotkey collision, disabled hotkey, minimize/restore, session lock,
 tray-only mode and reconnect. Prove hidden-mode savings using bounded
-measurements of RustWTM itself, while protection/alerts continue correctly.
+measurements of POSPilot itself, while protection/alerts continue correctly.
 
 ### M8 — Hardware information completeness (P2, L)
 

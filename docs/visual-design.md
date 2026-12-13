@@ -1,6 +1,6 @@
 # Desktop visual language
 
-RustWTM follows the Windows 11 (Fluent) look: softly rounded geometry, quiet
+POSPilot follows the Windows 11 (Fluent) look: softly rounded geometry, quiet
 neutral surfaces and resource colours that identify data. The earlier square
 geometry rule was retired at the maintainer's request; controls use a 4-point
 radius and surfaces an 8-point radius. A selected control, a warning and a chart should stand out for
@@ -85,7 +85,7 @@ The last source snapshot produced 116 primary/settings captures across both
 sizes and themes; PNG headers, chunk checksums and bounded pixel streams passed
 validation. An earlier 204-state pass also covered the focused resource pages and
 inspection/dialog fixtures. Repository preview images were refreshed from these
-captures. The final native development build succeeded at `target/debug/rustwtm.exe`.
+captures. The final native development build succeeded at `target/debug/pospilot.exe`.
 
 The later inventory/application work adds two main pages. Its 36 dedicated
 captures cover hardware specifications and installed application selection,
@@ -132,4 +132,4 @@ settings views in light/dark at wide/compact widths, focused process/performance
 states, English/Turkish quick navigation, and a targeted Turkish page/settings
 review. The full primary matrix was visually inspected through contact sheets,
 with individual checks for resource, inspector and translated settings layouts.
-The separate preview is `target/preview/rustwtm-desktop-polish.exe`.
+The separate preview is `target/preview/pospilot-desktop-polish.exe`.

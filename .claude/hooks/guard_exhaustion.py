@@ -61,7 +61,7 @@ def main():
                     f"Blocked: {what} ({snippet!r}). Code like this crashed "
                     "Windows three times on this machine. Prove failure paths "
                     "through a seam (a spawn/alloc function passed in, as "
-                    "run_client in crates/wtm-service/src/ipc_server.rs does); "
+                    "run_client in crates/pospilot-service/src/ipc_server.rs does); "
                     "see CLAUDE.md. If real exhaustion is unavoidable, ask the "
                     "user: it may only run in a VM.",
                     file=sys.stderr,

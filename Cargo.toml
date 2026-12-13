@@ -3,21 +3,21 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.41.7"
+version = "0.41.8"
 edition = "2024"
 rust-version = "1.99"
 publish = false
 license = "MIT"
 authors = ["OXOGNET OÜ <info@oxog.net>"]
-repository = "https://github.com/rustwtm/rustwtm"
-homepage = "https://rustwtm.com"
+repository = "https://github.com/Lairon1/POSPilot"
+homepage = "https://github.com/Lairon1/POSPilot"
 
 [workspace.dependencies]
-wtm-sys = { path = "crates/wtm-sys" }
-wtm-core = { path = "crates/wtm-core" }
-wtm-policy = { path = "crates/wtm-policy" }
-wtm-ipc = { path = "crates/wtm-ipc" }
-wtm-ai = { path = "crates/wtm-ai" }
+pospilot-sys = { path = "crates/pospilot-sys" }
+pospilot-core = { path = "crates/pospilot-core" }
+pospilot-policy = { path = "crates/pospilot-policy" }
+pospilot-ipc = { path = "crates/pospilot-ipc" }
+pospilot-ai = { path = "crates/pospilot-ai" }
 
 anyhow = "1.0.104"
 chrono = "0.4.45"

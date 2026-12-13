@@ -5,14 +5,14 @@ $path = Join-Path (Split-Path $PSScriptRoot -Parent) 'uninstall.ps1'
 $parseErrors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [ref]$parseErrors)
 if ($parseErrors) { throw 'Uninstaller syntax is invalid' }
-foreach ($name in 'Get-UninstallTarget', 'Invoke-RustWTMMaintenance', 'Remove-RustWTMRegistration', 'Stop-TargetPrograms', 'Invoke-UninstallCopy') {
+foreach ($name in 'Get-UninstallTarget', 'Invoke-POSPilotMaintenance', 'Remove-POSPilotRegistration', 'Stop-TargetPrograms', 'Invoke-UninstallCopy') {
     $definition = $ast.Find({
         param($node)
         $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name
     }, $true)
     if (-not $definition) { throw "Missing uninstaller function $name" }
     $body = $definition.Extent.Text
-    if ($name -eq 'Invoke-RustWTMMaintenance') {
+    if ($name -eq 'Invoke-POSPilotMaintenance') {
         if (-not $body.Contains('& $Exe $Command')) { throw 'Native-command seam has changed' }
         $body = $body.Replace('& $Exe $Command', 'Invoke-NativeFixture $Exe $Command')
     }
@@ -22,7 +22,7 @@ foreach ($name in 'Get-UninstallTarget', 'Invoke-RustWTMMaintenance', 'Remove-Ru
 # Keep the production ordering around cleanup and recursive removal, while
 # leaving the host PATH update out of the fixture.
 $statements = @($ast.EndBlock.Statements | ForEach-Object { $_.Extent.Text })
-$first = [array]::IndexOf($statements, 'Remove-RustWTMRegistration $target')
+$first = [array]::IndexOf($statements, 'Remove-POSPilotRegistration $target')
 $last = [array]::IndexOf($statements, '$entries = @(Get-InstallPathEntries)')
 if ($first -lt 0 -or $last -le $first) { throw 'Uninstall teardown fixture cannot locate its boundaries' }
 $remove = [scriptblock]::Create(($statements[$first..($last - 1)] -join "`n"))
@@ -60,7 +60,7 @@ function Invoke-PartialRemovalFixture($UninstallerAst, [string[]]$FileOrder, [st
     if (@($statement).Count -ne 1) { throw 'Install directory teardown statement not found' }
     $action = [scriptblock]::Create($statement.Extent.Text)
     if ($action.ToString() -match '(?i)::(?:Delete|SetEnvironmentVariable)\(') { throw 'Teardown fixture contains a direct host mutation' }
-    $ServiceName = 'RustWTM'
+    $ServiceName = 'POSPilot'
     $InstallDir = 'C:\fixture-uninstall'
     $state = @{ Files = [Collections.Generic.List[string]]::new(); Blocked = $BlockedFile; Present = $true }
     foreach ($name in $FileOrder) { $state.Files.Add($name) }
@@ -111,17 +111,17 @@ function Invoke-PartialRemovalFixture($UninstallerAst, [string[]]$FileOrder, [st
     [pscustomobject]@{ Failure = $failure; Remaining = $remaining; RetryFailure = $retryFailure; Complete = -not $state.Present }
 }
 
-$removalResult = Invoke-PartialRemovalFixture $ast @('wtm-service.exe', 'uninstall.ps1', 'rustwtm.exe') 'rustwtm.exe'
-if ($removalResult.Failure -cne 'Fixture locked rustwtm.exe' -or
-    $removalResult.Remaining -cne 'wtm-service.exe|uninstall.ps1|rustwtm.exe' -or
+$removalResult = Invoke-PartialRemovalFixture $ast @('pospilot-service.exe', 'uninstall.ps1', 'pospilot.exe') 'pospilot.exe'
+if ($removalResult.Failure -cne 'Fixture locked pospilot.exe' -or
+    $removalResult.Remaining -cne 'pospilot-service.exe|uninstall.ps1|pospilot.exe' -or
     $removalResult.RetryFailure -or -not $removalResult.Complete) {
     throw "Uninstall could not resume after partial removal: $($removalResult | ConvertTo-Json -Compress)"
 }
 
-$ServiceName = 'RustWTM'
-$dir = Join-Path $env:ProgramFiles 'RustWTM [preview]'
-$gui = Join-Path $dir 'rustwtm.exe'
-$exe = Join-Path $dir 'wtm-service.exe'
+$ServiceName = 'POSPilot'
+$dir = Join-Path $env:ProgramFiles 'POSPilot [preview]'
+$gui = Join-Path $dir 'pospilot.exe'
+$exe = Join-Path $dir 'pospilot-service.exe'
 $script:registry = $null
 $script:linkPresent = $true
 $script:linkTarget = $gui
@@ -133,7 +133,7 @@ $script:deleteServiceBeforeFailure = $false
 $script:trace = [Collections.Generic.List[string]]::new()
 
 function Get-CimInstance { param($ClassName, $Filter)
-    if ($ClassName -cne 'Win32_Service' -or $Filter -cne "Name = 'RustWTM'") { throw 'Unexpected service lookup' }
+    if ($ClassName -cne 'Win32_Service' -or $Filter -cne "Name = 'POSPilot'") { throw 'Unexpected service lookup' }
     $script:registry
 }
 function Get-InstallPathEntries { $script:pathEntries }
@@ -153,9 +153,9 @@ function Test-Path {
 }
 function Get-Process { param($Name, $ErrorAction)
     [pscustomobject]@{ Id = 1; Path = $gui.ToUpperInvariant() }
-    [pscustomobject]@{ Id = 2; Path = "$dir-sibling\rustwtm.exe" }
-    [pscustomobject]@{ Id = 3; Path = "$dir\nested\wtm.exe" }
-    [pscustomobject]@{ Id = 4; Path = "$dir\wtm.exe" }
+    [pscustomobject]@{ Id = 2; Path = "$dir-sibling\pospilot.exe" }
+    [pscustomobject]@{ Id = 3; Path = "$dir\nested\pospilot-cli.exe" }
+    [pscustomobject]@{ Id = 4; Path = "$dir\pospilot-cli.exe" }
     [pscustomobject]@{ Id = 5; Path = $null }
 }
 function Stop-Process { param([Parameter(ValueFromPipeline)]$InputObject, [switch]$Force)
@@ -172,14 +172,14 @@ function Remove-Item { param($LiteralPath, [switch]$Force) $script:trace.Add('re
 function Write-Step { param($Message) }
 function Write-Host { param($Object, $ForegroundColor) }
 
-Assert-Rejected { Get-UninstallTarget ([IO.Path]::GetPathRoot($dir)) } 'Choose the RustWTM installation directory*'
-$script:registry = [pscustomobject]@{ PathName = ('"' + "$dir-sibling\wtm-service.exe" + '" service') }
-Assert-Rejected { Get-UninstallTarget $dir } 'The RustWTM service is registered at a different path*'
+Assert-Rejected { Get-UninstallTarget ([IO.Path]::GetPathRoot($dir)) } 'Choose the POSPilot installation directory*'
+$script:registry = [pscustomobject]@{ PathName = ('"' + "$dir-sibling\pospilot-service.exe" + '" service') }
+Assert-Rejected { Get-UninstallTarget $dir } 'The POSPilot service is registered at a different path*'
 $script:registry.PathName = '"unclosed.exe'
-Assert-Rejected { Get-UninstallTarget $dir } 'Could not identify the registered RustWTM service executable*'
-$script:registry.PathName = '"%ProgramFiles%\RustWTM [preview]\wtm-service.exe" service'
+Assert-Rejected { Get-UninstallTarget $dir } 'Could not identify the registered POSPilot service executable*'
+$script:registry.PathName = '"%ProgramFiles%\POSPilot [preview]\pospilot-service.exe" service'
 $script:helperPresent = $false
-Assert-Rejected { Get-UninstallTarget $dir } 'The RustWTM cleanup binary is missing*'
+Assert-Rejected { Get-UninstallTarget $dir } 'The POSPilot cleanup binary is missing*'
 $script:helperPresent = $true
 
 $target = Get-UninstallTarget "$dir\"
@@ -204,17 +204,17 @@ if (($script:trace -join '|') -cne "cleanup|stop:1|stop:4|remove:$dir|remove:sho
 
 $script:trace.Clear()
 $script:registry = $matchingRegistration
-$script:linkTarget = "$dir-sibling\rustwtm.exe"
+$script:linkTarget = "$dir-sibling\pospilot.exe"
 $target = Get-UninstallTarget $dir
 & $remove
 if (($script:trace -join '|') -cne "uninstall|stop:1|stop:4|remove:$dir") { throw 'Uninstall touched an unrelated process or shortcut' }
 
 $script:trace.Clear()
 $script:registry = $null
-Assert-Rejected { Get-UninstallTarget $dir } 'The RustWTM shortcut belongs to another installation*'
+Assert-Rejected { Get-UninstallTarget $dir } 'The POSPilot shortcut belongs to another installation*'
 $script:linkPresent = $false
 $script:pathEntries = @("$dir-sibling")
-Assert-Rejected { Get-UninstallTarget $dir } 'RustWTM installation ownership could not be verified*'
+Assert-Rejected { Get-UninstallTarget $dir } 'POSPilot installation ownership could not be verified*'
 $script:pathEntries = @("$dir\")
 $target = Get-UninstallTarget $dir
 if ($target.HasService) { throw 'Retry selected a service that has already been removed' }
@@ -247,33 +247,33 @@ function Copy-Item { param($LiteralPath, $Destination, [switch]$Force)
     $script:trace.Add('temp-copy')
 }
 function powershell.exe {
-    if ($env:RUSTWTM_UNINSTALL_COPY -ne '1') { throw 'Child launch marker was not set' }
+    if ($env:POSPILOT_UNINSTALL_COPY -ne '1') { throw 'Child launch marker was not set' }
     $script:trace.Add('child')
     $script:childArguments = @($args)
     if ($script:failLaunch) { throw 'Injected child launch failure' }
     $global:LASTEXITCODE = 17
 }
-$oldMarker = $env:RUSTWTM_UNINSTALL_COPY
+$oldMarker = $env:POSPILOT_UNINSTALL_COPY
 try {
-    $env:RUSTWTM_UNINSTALL_COPY = 'parent-marker'
+    $env:POSPILOT_UNINSTALL_COPY = 'parent-marker'
     $self = Join-Path $dir 'uninstall.ps1'
     $script:trace.Clear()
     $script:failLaunch = $true
     Assert-Rejected { Invoke-UninstallCopy $self $dir } 'Injected child launch failure'
-    if ($env:RUSTWTM_UNINSTALL_COPY -cne 'parent-marker' -or
+    if ($env:POSPILOT_UNINSTALL_COPY -cne 'parent-marker' -or
         ($script:trace -join '|') -cne "temp-created|temp-acl|temp-copy|child|remove:$script:copyDir") {
         throw 'Child launch failure leaked temporary state'
     }
     $script:trace.Clear()
     $script:failLaunch = $false
     if ((Invoke-UninstallCopy $self $dir -RemoveData) -ne 17 -or
-        $env:RUSTWTM_UNINSTALL_COPY -cne 'parent-marker' -or
+        $env:POSPILOT_UNINSTALL_COPY -cne 'parent-marker' -or
         ($script:trace -join '|') -cne "temp-created|temp-acl|temp-copy|child|remove:$script:copyDir" -or
         '-RemoveData' -cnotin $script:childArguments -or $dir -cnotin $script:childArguments) {
         throw 'Copied uninstaller did not preserve child status, arguments and parent state'
     }
 } finally {
-    $env:RUSTWTM_UNINSTALL_COPY = $oldMarker
+    $env:POSPILOT_UNINSTALL_COPY = $oldMarker
     $global:LASTEXITCODE = 0
 }
 Write-Output 'PASS: uninstall verifies ownership, stops exact programs, checks native errors, and supports cleanup retries'

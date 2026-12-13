@@ -18,7 +18,7 @@ class WebsiteMediaTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.product, self.renders = self.root / "product", self.root / "renders"
-        self.app = self.product / "crates/wtm-gui/src/app.rs"
+        self.app = self.product / "crates/pospilot-gui/src/app.rs"
         self.app.parent.mkdir(parents=True)
         self.app.write_text("enum Tab {\nProcesses,\nPerformance,\nOverview,\n}\n", encoding="utf-8")
         (self.product / "Cargo.toml").write_text('[workspace.package]\nversion="1.2.3"\n', encoding="utf-8")

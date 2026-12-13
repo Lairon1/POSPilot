@@ -1,10 +1,10 @@
 # Project identity and maintenance
 
-RustWTM is maintained by OXOGNET OÜ, Estonia, and distributed under the
+POSPilot is maintained by OXOGNET OÜ, Estonia, and distributed under the
 [MIT license](LICENSE).
 
-- Product website: [rustwtm.com](https://rustwtm.com)
-- Source and issues: [github.com/rustwtm/rustwtm](https://github.com/rustwtm/rustwtm)
+- Product website: [github.com/Lairon1/POSPilot](https://github.com/Lairon1/POSPilot)
+- Source and issues: [github.com/Lairon1/POSPilot](https://github.com/Lairon1/POSPilot)
 - Organization: [oxog.net](https://oxog.net)
 - Maintainer: OXOGNET OÜ, Estonia
 - Contact: info@oxog.net

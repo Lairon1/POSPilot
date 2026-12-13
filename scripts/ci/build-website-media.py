@@ -12,7 +12,7 @@ from pathlib import Path
 from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = 4096 * 4096
-ASSET = "rustwtm-website-media.zip"
+ASSET = "pospilot-website-media.zip"
 REPOSITORY_ID = 1425760656
 
 
@@ -26,7 +26,7 @@ def build(product, renders, tag, source, output):
     cargo = tomllib.loads((product / "Cargo.toml").read_text(encoding="utf-8"))
     if "v" + cargo["workspace"]["package"]["version"] != tag:
         raise ValueError("The rendered product version does not match the release")
-    app = (product / "crates/wtm-gui/src/app.rs").read_text(encoding="utf-8")
+    app = (product / "crates/pospilot-gui/src/app.rs").read_text(encoding="utf-8")
     enum = re.search(r"enum Tab\s*\{([^}]+)\}", app)
     if not enum:
         raise ValueError("The product navigation contract was not found")
@@ -67,7 +67,7 @@ def build(product, renders, tag, source, output):
         image_name = f"images/{name}.webp"
         payloads[image_name] = payload
         color = "memory" if any(word in name for word in ("memory", "performance", "gpu", "limits")) else "disk" if "disk" in name or "sensor" in name else "network" if "network" in name or "port" in name or "container" in name else "accent"
-        captures.append({"id": name, "label": label, "title": label, "description": f"The {label.lower()} workspace in RustWTM {tag}. Actual application render with example data.", "color": color, "path": image_name, "sha256": hashlib.sha256(payload).hexdigest(), "width": width, "height": height, "source": source_path})
+        captures.append({"id": name, "label": label, "title": label, "description": f"The {label.lower()} workspace in POSPilot {tag}. Actual application render with example data.", "color": color, "path": image_name, "sha256": hashlib.sha256(payload).hexdigest(), "width": width, "height": height, "source": source_path})
     manifest = {"schemaVersion": 1, "repositoryId": REPOSITORY_ID, "version": tag, "sourceCommit": source, "hero": "performance", "captures": captures}
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_STORED) as archive:

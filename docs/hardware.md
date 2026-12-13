@@ -1,19 +1,19 @@
 # Sensors and cooling
 
-RustWTM 0.13.0 adds a dedicated Sensors & cooling workspace. Temperatures,
+POSPilot 0.13.0 adds a dedicated Sensors & cooling workspace. Temperatures,
 fan RPM, duty percentages, power, voltage, load and clocks are shown only when
 the provider reports them. Unknown values stay unavailable; a real zero RPM
 can mean fan-stop. Duty percentage is never labelled RPM.
 
 ## Setup
 
-Release ZIP/MSI packages include `hardware/wtm-hardware.exe` and its license
+Release ZIP/MSI packages include `hardware/pospilot-hardware.exe` and its license
 notices. The helper is self-contained. For a development checkout:
 
 ```powershell
 cargo build --workspace
 ./scripts/build-hardware.ps1
-target/debug/wtm.exe sensors --json
+target/debug/pospilot-cli.exe sensors --json
 ```
 
 The provider build needs the .NET 8 SDK or newer. It restores the committed
@@ -33,14 +33,14 @@ collection error immediately clears cached readings and cooling status.
 
 The pinned LibreHardwareMonitor library uses PawnIO for CPU and motherboard
 features that need kernel access. The upstream project replaced WinRing0
-before 0.9.6. The RustWTM ZIP and MSI ship the user-mode helper and library
+before 0.9.6. The POSPilot ZIP and MSI ship the user-mode helper and library
 notices. PawnIO-dependent sensors need a compatible PawnIO driver already
 installed, a supported chip and administrator access. Without the driver
 the library reads zeros, so CPU temperature, power, voltage and clock
 readings are reported as unavailable, and the sensor notice names PawnIO
 (install it from [pawnio.eu](https://pawnio.eu) or with
 `winget install namazso.PawnIO`). The helper checks for the driver when it
-starts: after installing it, restart the RustWTM service (or the
+starts: after installing it, restart the POSPilot service (or the
 application when it runs without the service), or restart Windows.
 When a running helper fails to return a report, the reader closes the
 connection and schedules a new launch.
@@ -54,7 +54,7 @@ Only actual provider control channels appear. A channel must allow at least
 Channel labels do not establish physical wiring: a motherboard header connected
 to a pump may still be labelled as a fan by firmware.
 
-To apply a manual setting or curve, use an elevated RustWTM window connected to
+To apply a manual setting or curve, use an elevated POSPilot window connected to
 the matching service, switch the service to enforcing, choose a real temperature
 source and confirm the physical change. Enforcing also enables the configured
 process policies. Editing controls or reopening the program applies nothing.

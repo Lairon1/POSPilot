@@ -1,14 +1,14 @@
 # Configuration reference
 
-The service reads `%ProgramData%\RustWTM\config.toml`. It is created with
+The service reads `%ProgramData%\POSPilot\config.toml`. It is created with
 commented defaults on first start and reloaded automatically when the file
 changes. An invalid file is rejected (the previous configuration stays
 active) and the error is written to the event log.
 
 Besides editing the file directly, an elevated client can replace it through the
-service: the GUI's **Settings** tab or `wtm config apply <file>`. Both validate
-the text first and the file is replaced atomically. `wtm config check <file>`
-validates without applying; `wtm config default` prints the commented defaults.
+service: the GUI's **Settings** tab or `pospilot-cli config apply <file>`. Both validate
+the text first and the file is replaced atomically. `pospilot-cli config check <file>`
+validates without applying; `pospilot-cli config default` prints the commented defaults.
 
 All CPU percentages are a share of the **whole machine** (100% = every
 logical processor busy). On a 16-thread CPU one fully busy core is 6.25%.
@@ -29,7 +29,7 @@ block = ["xmrig.exe", "SomeGame.exe"]
 ```
 
 Listed programs never start: the service registers them under *Image File
-Execution Options*, so Windows runs `rustwtm.exe --blocked` instead, which
+Execution Options*, so Windows runs `pospilot.exe --blocked` instead, which
 shows a notification and exits. Unlike a `kill` rule, the program never runs
 at all, not even for a moment.
 
@@ -40,7 +40,7 @@ at all, not even for a moment.
   or the entry is deleted from the list.
 - Entries another program already uses (an existing `Debugger` value) are left
   alone and reported in the event log.
-- Core Windows processes, `explorer.exe` and RustWTM itself cannot be
+- Core Windows processes, `explorer.exe` and POSPilot itself cannot be
   blocked.
 
 ## `[governor]`
@@ -59,7 +59,7 @@ Acts when the whole system is overloaded.
 | `step_cooldown_secs` | `5` | Minimum time between two ladder steps for one process. |
 | `ladder` | see below | Escalation steps, applied one at a time. |
 | `exempt` | `["explorer.exe", "Taskmgr.exe"]` | Image-name wildcards never touched. |
-| `protect_foreground` | `true` | Never throttle the app in the foreground and the processes it started (reported by the RustWTM window while it runs). |
+| `protect_foreground` | `true` | Never throttle the app in the foreground and the processes it started (reported by the POSPilot window while it runs). |
 
 Default ladder:
 
@@ -115,7 +115,7 @@ actions = ["eco_qos", { cpu_cap_relative = 0.5 }]
 When enabled, sustained physical-memory pressure lets the service trim large
 background processes. A trimmed process faults pages back in when it needs
 them. The policy excludes the reported foreground app. The same operation
-can be requested manually with *Free memory* or `wtm trim <target>`.
+can be requested manually with *Free memory* or `pospilot-cli trim <target>`.
 [Measurement and upgrade behavior](memory-guard.md)
 
 | Key | Default | Meaning |
@@ -132,13 +132,13 @@ Applied only when `dry_run = false`.
 
 ## `[reserve]`
 
-CPU and memory kept for RustWTM itself, so it stays usable on a machine that
+CPU and memory kept for POSPilot itself, so it stays usable on a machine that
 is pinned at 100% CPU or out of RAM.
 
 **Rescue core.** While system CPU stays at or above `trigger_cpu_percent` for
 `sustain_secs`, every other program is moved off one core with CPU Sets (the
 last physical core of the fastest tier; a single logical processor on machines
-with fewer than 8). RustWTM, core Windows processes (including `dwm.exe`, which
+with fewer than 8). POSPilot, core Windows processes (including `dwm.exe`, which
 draws the screen) and `exempt` keep every core. Programs that chose their own
 CPU Sets are left alone. Once CPU stays at or below `release_cpu_percent` for
 `release_secs`, the core is handed back; it is also handed back when the
@@ -167,7 +167,7 @@ are the strongest guarantees it offers. A machine that has run out of commit
 ## `[game_mode]`
 
 While a full-screen app is in front (a game, a full-screen video or
-presentation, as reported by the RustWTM window), background apps using at
+presentation, as reported by the POSPilot window), background apps using at
 least `background_cpu_percent` of the machine get `actions`; everything is
 rolled back when the full-screen app leaves the foreground, and when the
 service stops. Only apps in the full-screen app's own session are calmed,
@@ -216,14 +216,14 @@ At least one of `power_plan` / `keep_awake` is required.
 
 - **One plan at a time.** Game mode's plan comes first, then the entries
   in the order of the file. The plan in use before the first switch is
-  written to `%ProgramData%\RustWTM\power-plan.txt` before switching and
+  written to `%ProgramData%\POSPilot\power-plan.txt` before switching and
   comes back when no entry asks any more (or after a crash, at the next
-  start). If you choose another plan meanwhile, RustWTM keeps your choice
+  start). If you choose another plan meanwhile, POSPilot keeps your choice
   and does not switch back.
 - A plan that is not on the machine (laptops with Modern Standby often
   have only *Balanced*) is reported in the event log and on the page;
   nothing is switched.
-- **The screen** is kept on by the RustWTM window, also while it sits in
+- **The screen** is kept on by the POSPilot window, also while it sits in
   the tray: Windows refuses that request from a service. The computer
   itself is kept awake by the service. `powercfg /requests` lists both
   with the entries' names.
@@ -260,7 +260,7 @@ At least one of `cpu_cores` / `memory_gb` is required. Limits are applied
 only when `dry_run = false` (dry-run logs what would be limited), and lifted
 when an entry is removed or the service stops. Edit them in the GUI's
 **Limits** tab (right-click a process → *Limit all <name>…*) or with
-`wtm app-limit set node.exe --cores 2 --memory 8G [--each]`.
+`pospilot-cli app-limit set node.exe --cores 2 --memory 8G [--each]`.
 
 ## `[insights]`
 
@@ -318,8 +318,8 @@ for every command.
 
 | Path | Content |
 |---|---|
-| `%ProgramData%\RustWTM\config.toml` | Configuration |
-| `%ProgramData%\RustWTM\telegram.toml` | Telegram bot settings (administrators only) |
-| `%ProgramData%\RustWTM\history.sqlite` | Per-minute usage history: per program (kept `history_days`), per disk, network adapter and GPU (a week; the devices' models, names and network adapter IDs with their per-minute averages and peaks), and incident frames (a week) |
-| `%ProgramData%\RustWTM\logs\` | Daily service logs; the last 14 days are kept |
-| `%LOCALAPPDATA%\RustWTM\container-history.json` | Each Docker container's last 24 hours (names, per-minute CPU and memory), written by the window; *Clear history* in a container's details forgets it. See [Docker](docker.md) |
+| `%ProgramData%\POSPilot\config.toml` | Configuration |
+| `%ProgramData%\POSPilot\telegram.toml` | Telegram bot settings (administrators only) |
+| `%ProgramData%\POSPilot\history.sqlite` | Per-minute usage history: per program (kept `history_days`), per disk, network adapter and GPU (a week; the devices' models, names and network adapter IDs with their per-minute averages and peaks), and incident frames (a week) |
+| `%ProgramData%\POSPilot\logs\` | Daily service logs; the last 14 days are kept |
+| `%LOCALAPPDATA%\POSPilot\container-history.json` | Each Docker container's last 24 hours (names, per-minute CPU and memory), written by the window; *Clear history* in a container's details forgets it. See [Docker](docker.md) |

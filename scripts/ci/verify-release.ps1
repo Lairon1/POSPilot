@@ -11,7 +11,7 @@ $manifest = Get-Content (Join-Path $Root 'Cargo.toml') -Raw
 $workspace = [regex]::Match($manifest, '(?ms)^\[workspace\.package\]\s*\r?\n(.*?)(?=^\[|\z)').Groups[1].Value
 $actual = [regex]::Match($workspace, '(?m)^version\s*=\s*"([^"]+)"').Groups[1].Value
 if ($actual -cne $version) { throw "Tag $Tag disagrees with workspace version '$actual'." }
-[xml]$hardware = Get-Content (Join-Path $Root 'hardware/Wtm.Hardware/Wtm.Hardware.csproj') -Raw
+[xml]$hardware = Get-Content (Join-Path $Root 'hardware/PosPilot.Hardware/PosPilot.Hardware.csproj') -Raw
 if ($hardware.Project.PropertyGroup.Version -cne $version) {
     throw "Hardware provider version disagrees with $Tag."
 }

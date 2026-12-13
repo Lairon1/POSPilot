@@ -1,0 +1,20 @@
+[package]
+name = "pospilot-core"
+description = "Process model and sampling for POSPilot"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+pospilot-sys.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+winreg.workspace = true
+
+[lints]
+workspace = true

@@ -1,28 +1,28 @@
 <#
 .SYNOPSIS
-    Removes RustWTM.
+    Removes POSPilot.
 
 .DESCRIPTION
-    Stops and removes the RustWTM service (which rolls back every limit it
+    Stops and removes the POSPilot service (which rolls back every limit it
     applied) along with its blocked-program entries and firewall rules,
     deletes the Start Menu shortcut, removes the install directory from the
     machine PATH and deletes it. Configuration and usage history in
-    %ProgramData%\RustWTM are kept unless -RemoveData is given.
+    %ProgramData%\POSPilot are kept unless -RemoveData is given.
 
 .PARAMETER InstallDir
-    Directory RustWTM was installed to. Default: C:\Program Files\RustWTM.
+    Directory POSPilot was installed to. Default: C:\Program Files\POSPilot.
 
 .PARAMETER RemoveData
-    Also delete %ProgramData%\RustWTM (config, history, logs).
+    Also delete %ProgramData%\POSPilot (config, history, logs).
 #>
 [CmdletBinding()]
 param(
-    [ValidateNotNullOrEmpty()][string]$InstallDir = (Join-Path $env:ProgramFiles 'RustWTM'),
+    [ValidateNotNullOrEmpty()][string]$InstallDir = (Join-Path $env:ProgramFiles 'POSPilot'),
     [switch]$RemoveData
 )
 
 $ErrorActionPreference = 'Stop'
-$ServiceName = 'RustWTM'
+$ServiceName = 'POSPilot'
 
 function Write-Step([string]$Message) {
     Write-Host "==> $Message" -ForegroundColor Cyan
@@ -42,65 +42,65 @@ function Get-UninstallTarget([string]$Dir) {
     $full = [IO.Path]::GetFullPath($Dir)
     $dir = $full.TrimEnd('\', '/')
     if ($dir -ieq [IO.Path]::GetPathRoot($full).TrimEnd('\', '/')) {
-        throw 'Choose the RustWTM installation directory inside the drive or share.'
+        throw 'Choose the POSPilot installation directory inside the drive or share.'
     }
-    $exe = Join-Path $dir 'wtm-service.exe'
-    $gui = Join-Path $dir 'rustwtm.exe'
-    $link = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'RustWTM.lnk'
+    $exe = Join-Path $dir 'pospilot-service.exe'
+    $gui = Join-Path $dir 'pospilot.exe'
+    $link = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'POSPilot.lnk'
     $registration = Get-CimInstance -ClassName Win32_Service -Filter "Name = '$ServiceName'"
     if ($registration) {
         $command = [Environment]::ExpandEnvironmentVariables($registration.PathName)
         if ($command -notmatch '^\s*(?:"([^"]+)"|([^\s"]+))(?=\s|$)') {
-            throw 'Could not identify the registered RustWTM service executable.'
+            throw 'Could not identify the registered POSPilot service executable.'
         }
         $registered = if ($Matches[1]) { $Matches[1] } else { $Matches[2] }
         if ($registered -notmatch '^(?:[a-z]:[\\/]|\\\\)' -or
             [IO.Path]::GetFullPath($registered) -ine $exe) {
-            throw 'The RustWTM service is registered at a different path. Run the uninstaller for that installation.'
+            throw 'The POSPilot service is registered at a different path. Run the uninstaller for that installation.'
         }
     } elseif (Test-Path -LiteralPath $link) {
         if (-not (Test-InstalledShortcut $link $gui)) {
-            throw 'The RustWTM shortcut belongs to another installation.'
+            throw 'The POSPilot shortcut belongs to another installation.'
         }
     } elseif (-not (Get-InstallPathEntries | Where-Object { $_ -and $_.TrimEnd('\', '/') -ieq $dir })) {
-        throw 'RustWTM installation ownership could not be verified. Portable copies can be removed by deleting their own directory.'
+        throw 'POSPilot installation ownership could not be verified. Portable copies can be removed by deleting their own directory.'
     }
     $hasHelper = Test-Path -LiteralPath $exe -PathType Leaf
     if (-not $hasHelper -and ($registration -or (Test-Path -LiteralPath $gui))) {
-        throw 'The RustWTM cleanup binary is missing. Repair the installation before uninstalling.'
+        throw 'The POSPilot cleanup binary is missing. Repair the installation before uninstalling.'
     }
     [pscustomobject]@{
         Directory = $dir
         Executable = $exe
         Gui = $gui
-        Cli = Join-Path $dir 'wtm.exe'
+        Cli = Join-Path $dir 'pospilot-cli.exe'
         Shortcut = $link
         HasService = [bool]$registration
         HasHelper = $hasHelper
     }
 }
 
-function Invoke-RustWTMMaintenance([string]$Exe, [string]$Command) {
+function Invoke-POSPilotMaintenance([string]$Exe, [string]$Command) {
     $PSNativeCommandUseErrorActionPreference = $false
     & $Exe $Command
     if ($LASTEXITCODE -ne 0) {
-        throw "RustWTM $Command failed (exit code $LASTEXITCODE). Repair the installation or retry uninstall."
+        throw "POSPilot $Command failed (exit code $LASTEXITCODE). Repair the installation or retry uninstall."
     }
 }
 
-function Remove-RustWTMRegistration($Target) {
+function Remove-POSPilotRegistration($Target) {
     if ($Target.HasService) {
-        Write-Step 'Stopping and removing the RustWTM service'
+        Write-Step 'Stopping and removing the POSPilot service'
         # The service's uninstall command stops the service and runs cleanup.
-        Invoke-RustWTMMaintenance $Target.Executable uninstall
+        Invoke-POSPilotMaintenance $Target.Executable uninstall
     } elseif ($Target.HasHelper) {
         # A retry after service deletion may still need to remove integration.
-        Invoke-RustWTMMaintenance $Target.Executable cleanup
+        Invoke-POSPilotMaintenance $Target.Executable cleanup
     }
 }
 
 function Stop-TargetPrograms($Target) {
-    Get-Process -Name 'rustwtm', 'wtm' -ErrorAction SilentlyContinue |
+    Get-Process -Name 'pospilot', 'pospilot-cli' -ErrorAction SilentlyContinue |
         Where-Object { $_.Path -iin @($Target.Gui, $Target.Cli) } |
         Stop-Process -Force
 }
@@ -130,23 +130,23 @@ function Remove-Tree([string]$Path, [string[]]$KeepUntilLast) {
 }
 
 function Invoke-UninstallCopy([string]$Self, [string]$Dir, [switch]$RemoveData) {
-    $copyDir = Join-Path $env:SystemRoot ('Temp\rustwtm-uninstall-' + [Guid]::NewGuid().ToString('N'))
+    $copyDir = Join-Path $env:SystemRoot ('Temp\pospilot-uninstall-' + [Guid]::NewGuid().ToString('N'))
     $null = New-Item -ItemType Directory -Path $copyDir
-    $oldMarker = $env:RUSTWTM_UNINSTALL_COPY
+    $oldMarker = $env:POSPILOT_UNINSTALL_COPY
     try {
         $acl = New-Object Security.AccessControl.DirectorySecurity
         $acl.SetSecurityDescriptorSddlForm('O:BAD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)')
         Set-Acl -LiteralPath $copyDir -AclObject $acl
         $copy = Join-Path $copyDir 'uninstall.ps1'
         Copy-Item -LiteralPath $Self -Destination $copy -Force
-        $env:RUSTWTM_UNINSTALL_COPY = '1'
+        $env:POSPILOT_UNINSTALL_COPY = '1'
         $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $copy, '-InstallDir', $Dir)
         if ($RemoveData) { $arguments += '-RemoveData' }
         $PSNativeCommandUseErrorActionPreference = $false
         & powershell.exe @arguments | Out-Host
         return $LASTEXITCODE
     } finally {
-        $env:RUSTWTM_UNINSTALL_COPY = $oldMarker
+        $env:POSPILOT_UNINSTALL_COPY = $oldMarker
         try { Remove-Tree $copyDir }
         catch { Write-Warning "Could not remove the temporary uninstaller at $copyDir." -WarningAction Continue }
     }
@@ -163,14 +163,14 @@ $InstallDir = $target.Directory
 # When run from inside the install directory, continue from a temp copy so the
 # directory can be deleted.
 $self = $MyInvocation.MyCommand.Path
-if ($self -and $self.StartsWith("$InstallDir\", [StringComparison]::OrdinalIgnoreCase) -and -not $env:RUSTWTM_UNINSTALL_COPY) {
+if ($self -and $self.StartsWith("$InstallDir\", [StringComparison]::OrdinalIgnoreCase) -and -not $env:POSPILOT_UNINSTALL_COPY) {
     # A fresh folder under the system's temp folder, which only SYSTEM and
     # administrators can reach: a fixed name in the user's temp folder could
     # be replaced by anything running as the user, then run elevated.
     exit (Invoke-UninstallCopy $self $InstallDir -RemoveData:$RemoveData)
 }
 
-Remove-RustWTMRegistration $target
+Remove-POSPilotRegistration $target
 Stop-TargetPrograms $target
 
 if (Test-Path -LiteralPath $InstallDir) {
@@ -179,7 +179,7 @@ if (Test-Path -LiteralPath $InstallDir) {
     Write-Step "Removed $InstallDir"
 }
 
-$data = [IO.Path]::GetFullPath((Join-Path $env:ProgramData 'RustWTM'))
+$data = [IO.Path]::GetFullPath((Join-Path $env:ProgramData 'POSPilot'))
 if ($RemoveData -and (Test-Path -LiteralPath $data)) {
     Remove-Tree $data
     Write-Step "Removed $data"
@@ -198,4 +198,4 @@ if ($parts.Count -ne $entries.Count) {
     [Environment]::SetEnvironmentVariable('Path', ($parts -join ';'), 'Machine')
 }
 
-Write-Host 'RustWTM has been removed.' -ForegroundColor Green
+Write-Host 'POSPilot has been removed.' -ForegroundColor Green

@@ -1,4 +1,4 @@
-# RustWTM screenshots
+# POSPilot screenshots
 
 ## Processes
 

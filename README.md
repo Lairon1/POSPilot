@@ -1,33 +1,33 @@
 <p align="center">
-  <img src="assets/logo.svg" width="128" height="128" alt="RustWTM logo">
+  <img src="assets/logo.svg" width="128" height="128" alt="POSPilot logo">
 </p>
 
-<h1 align="center">RustWTM</h1>
+<h1 align="center">POSPilot</h1>
 
 A Windows task manager and resource governor written in Rust. Inspect what
 your PC is doing, diagnose slowdowns, and apply resource policies in the
 background. The governor starts in dry-run mode so you can review its
 decisions before turning on enforcement.
 
-[Website](https://rustwtm.com) · [Downloads](https://github.com/rustwtm/rustwtm/releases/latest) ·
-[Changelog](CHANGELOG.md) · [Issues](https://github.com/rustwtm/rustwtm/issues)
+[Website](https://github.com/Lairon1/POSPilot) · [Downloads](https://github.com/Lairon1/POSPilot/releases/latest) ·
+[Changelog](CHANGELOG.md) · [Issues](https://github.com/Lairon1/POSPilot/issues)
 
-[![CI](https://github.com/rustwtm/rustwtm/actions/workflows/ci.yml/badge.svg)](https://github.com/rustwtm/rustwtm/actions/workflows/ci.yml)
+[![CI](https://github.com/Lairon1/POSPilot/actions/workflows/ci.yml/badge.svg)](https://github.com/Lairon1/POSPilot/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/rustwtm/rustwtm)](https://github.com/rustwtm/rustwtm/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/Lairon1/POSPilot)](https://github.com/Lairon1/POSPilot/releases/latest)
 
-![RustWTM Performance view with CPU, memory, GPU, disk and network graphs](screenshots/performance.png)
+![POSPilot Performance view with CPU, memory, GPU, disk and network graphs](screenshots/performance.png)
 
 [Process workspace](screenshots/processes.png) · [Compact layout](screenshots/processes-compact.png) ·
 [More screenshots](docs/screenshots.md)
 
 ## Install
 
-RustWTM supports 64-bit Windows 10 1809 or later and Windows 11. Download the versioned
-MSI from [GitHub Releases](https://github.com/rustwtm/rustwtm/releases/latest).
-The MSI requests administrator approval, installs to `C:\Program Files\RustWTM`,
+POSPilot supports 64-bit Windows 10 1809 or later and Windows 11. Download the versioned
+MSI from [GitHub Releases](https://github.com/Lairon1/POSPilot/releases/latest).
+The MSI requests administrator approval, installs to `C:\Program Files\POSPilot`,
 and starts the governor service. To run the app without installing a service,
-extract the release ZIP and open `rustwtm.exe`.
+extract the release ZIP and open `pospilot.exe`.
 
 [Verify a download, use the install script, or uninstall](docs/installation.md).
 
@@ -60,34 +60,34 @@ extract the release ZIP and open `rustwtm.exe`.
 
 ## Get started
 
-Open **RustWTM** from the Start Menu. Right-click a process to see available
+Open **POSPilot** from the Start Menu. Right-click a process to see available
 actions. Review **Events** before turning on automation in **Settings**.
 The optional [Ctrl+Shift+Esc integration](docs/task-manager.md) lets an
-administrator choose RustWTM as the Windows Task Manager entry point.
+administrator choose POSPilot as the Windows Task Manager entry point.
 
 ```powershell
-wtm list --sort mem -n 20
-wtm ports --known
-wtm sensors --json
-wtm config show
+pospilot-cli list --sort mem -n 20
+pospilot-cli ports --known
+pospilot-cli sensors --json
+pospilot-cli config show
 ```
 
-The service reads `%ProgramData%\RustWTM\config.toml`. Save changes from an
-elevated app or validate and apply them with `wtm config check` and
-`wtm config apply`. [Configuration reference](docs/configuration.md)
+The service reads `%ProgramData%\POSPilot\config.toml`. Save changes from an
+elevated app or validate and apply them with `pospilot-cli config check` and
+`pospilot-cli config apply`. [Configuration reference](docs/configuration.md)
 
 ## Architecture
 
 | Crate | Purpose |
 |---|---|
-| `wtm-sys` | Safe Win32 and NT API wrappers, the workspace's only `unsafe` crate |
-| `wtm-core` | Windows sampling, inspection, process controls and inventory |
-| `wtm-policy` | Policy decisions, rule evaluation, settings and historical analysis |
-| `wtm-ipc` | Local named-pipe protocol and client |
-| `wtm-service` | Windows governor, executor, history and privileged request handlers |
-| `wtm-ai` | Per-user AI provider settings, request construction and adapters |
-| `wtm-gui` | egui desktop app (`rustwtm.exe`) |
-| `wtm-cli` | CLI and local stdio MCP server (`wtm.exe`) |
+| `pospilot-sys` | Safe Win32 and NT API wrappers, the workspace's only `unsafe` crate |
+| `pospilot-core` | Windows sampling, inspection, process controls and inventory |
+| `pospilot-policy` | Policy decisions, rule evaluation, settings and historical analysis |
+| `pospilot-ipc` | Local named-pipe protocol and client |
+| `pospilot-service` | Windows governor, executor, history and privileged request handlers |
+| `pospilot-ai` | Per-user AI provider settings, request construction and adapters |
+| `pospilot-gui` | egui desktop app (`pospilot.exe`) |
+| `pospilot-cli` | CLI and local stdio MCP server (`pospilot-cli.exe`) |
 
 The service runs as LocalSystem. Local pipe control requests require an
 elevated administrator and process detail queries run with the caller's

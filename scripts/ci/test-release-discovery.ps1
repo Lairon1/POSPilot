@@ -14,7 +14,7 @@ if (-not $definition) { throw 'Missing release discovery function' }
 . ([ScriptBlock]::Create($definition.Extent.Text))
 $RepositoryId = [long][regex]::Match($text, '(?m)^\$RepositoryId = ([0-9]+)').Groups[1].Value
 $Asset = [regex]::Match($text, "(?m)^\`$Asset = '([^']+)'").Groups[1].Value
-if ($RepositoryId -ne 1425760656 -or $Asset -ne 'rustwtm-x86_64-pc-windows-msvc.zip') { throw 'Unexpected official repository or asset identity' }
+if ($RepositoryId -ne 1494252777 -or $Asset -ne 'pospilot-x86_64-pc-windows-msvc.zip') { throw 'Unexpected POSPilot repository or asset identity' }
 $script:requests = [Collections.Generic.List[string]]::new()
 $script:hash = 'A' * 64
 $script:extracts = 0
@@ -37,35 +37,33 @@ function Invoke-WebRequest { param($Uri, $OutFile, [switch]$UseBasicParsing)
 function Get-FileHash { param($Algorithm, $Path) [pscustomobject]@{ Hash = $script:hash } }
 function Expand-Archive { param($Path, $DestinationPath, [switch]$Force) $script:extracts++ }
 
-foreach ($repository in 'ersinkoc/RustWTM','rustwtm/rustwtm') {
-    $script:zipUrl = "https://github.com/$repository/releases/download/v0.28.0/$Asset"
-    $script:release = [pscustomobject]@{
-        tag_name = 'v0.28.0'
-        assets = @(
-            [pscustomobject]@{ name = $Asset; browser_download_url = $script:zipUrl },
-            [pscustomobject]@{ name = "$Asset.sha256"; browser_download_url = ($script:zipUrl + '.sha256') }
-        )
-    }
-    foreach ($tag in 'latest','v0.28.0') {
-        $suffix = if ($tag -eq 'latest') { 'latest' } else { "tags/$tag" }
-        $script:expectedApi = "https://api.github.com/repositories/1425760656/releases/$suffix"
-        $script:requests.Clear()
-        $script:extracts = 0
-        $null = Get-ReleaseFiles $tag (Join-Path $env:TEMP 'rustwtm-discovery-never-written')
-        if ($script:requests.Count -ne 3 -or $script:extracts -ne 1) { throw 'Incomplete verified release handoff' }
-    }
-    $script:hash = 'B' * 64
-    $script:extracts = 0
-    $rejected = $false
-    try { $null = Get-ReleaseFiles 'v0.28.0' (Join-Path $env:TEMP 'rustwtm-discovery-never-written') }
-    catch { if ($_.Exception.Message -notlike 'Checksum mismatch*') { throw }; $rejected = $true }
-    if (-not $rejected -or $script:extracts -ne 0) { throw 'Bad checksum reached extraction' }
-    $script:hash = 'A' * 64
-    $script:release.assets = @($script:release.assets[0])
-    $script:requests.Clear()
-    $rejected = $false
-    try { $null = Get-ReleaseFiles 'v0.28.0' (Join-Path $env:TEMP 'rustwtm-discovery-never-written') }
-    catch { if ($_.Exception.Message -notlike '*has no*sha256*') { throw }; $rejected = $true }
-    if (-not $rejected -or $script:requests.Count -ne 1) { throw 'Missing checksum reached download' }
+$script:zipUrl = "https://github.com/Lairon1/POSPilot/releases/download/v0.28.0/$Asset"
+$script:release = [pscustomobject]@{
+    tag_name = 'v0.28.0'
+    assets = @(
+        [pscustomobject]@{ name = $Asset; browser_download_url = $script:zipUrl },
+        [pscustomobject]@{ name = "$Asset.sha256"; browser_download_url = ($script:zipUrl + '.sha256') }
+    )
 }
-Write-Output 'PASS: identity-based latest/tag discovery before/after transfer, paired assets, checksum and missing-asset rejection; no install or payload writes'
+foreach ($tag in 'latest','v0.28.0') {
+    $suffix = if ($tag -eq 'latest') { 'latest' } else { "tags/$tag" }
+    $script:expectedApi = "https://api.github.com/repositories/1494252777/releases/$suffix"
+    $script:requests.Clear()
+    $script:extracts = 0
+    $null = Get-ReleaseFiles $tag (Join-Path $env:TEMP 'pospilot-discovery-never-written')
+    if ($script:requests.Count -ne 3 -or $script:extracts -ne 1) { throw 'Incomplete verified release handoff' }
+}
+$script:hash = 'B' * 64
+$script:extracts = 0
+$rejected = $false
+try { $null = Get-ReleaseFiles 'v0.28.0' (Join-Path $env:TEMP 'pospilot-discovery-never-written') }
+catch { if ($_.Exception.Message -notlike 'Checksum mismatch*') { throw }; $rejected = $true }
+if (-not $rejected -or $script:extracts -ne 0) { throw 'Bad checksum reached extraction' }
+$script:hash = 'A' * 64
+$script:release.assets = @($script:release.assets[0])
+$script:requests.Clear()
+$rejected = $false
+try { $null = Get-ReleaseFiles 'v0.28.0' (Join-Path $env:TEMP 'pospilot-discovery-never-written') }
+catch { if ($_.Exception.Message -notlike '*has no*sha256*') { throw }; $rejected = $true }
+if (-not $rejected -or $script:requests.Count -ne 1) { throw 'Missing checksum reached download' }
+Write-Output 'PASS: latest/tag discovery, paired assets, checksum and missing-asset rejection; no install or payload writes'

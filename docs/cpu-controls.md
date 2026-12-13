@@ -1,24 +1,24 @@
 # CPU topology, affinity and frequency policy
 
 Implemented in 0.13.1, addressing
-[issue #1](https://github.com/rustwtm/rustwtm/issues/1). IPC protocol 11 adds
+[issue #1](https://github.com/Lairon1/POSPilot/issues/1). IPC protocol 11 adds
 core-tier control; upgrade GUI and service together. The CLI also works locally.
 
 ## Discover and select cores
 
 ```powershell
-wtm cores
-wtm cores --json
-wtm affinity 1234 --pcores
-wtm affinity 1234 --ecores
-wtm affinity 1234 --lp-ecores
-wtm affinity 1234 --all-cores
+pospilot-cli cores
+pospilot-cli cores --json
+pospilot-cli affinity 1234 --pcores
+pospilot-cli affinity 1234 --ecores
+pospilot-cli affinity 1234 --lp-ecores
+pospilot-cli affinity 1234 --all-cores
 ```
 
 The topology includes CPU Set IDs, processor groups, logical/physical core
 indices, raw EfficiencyClass values, parking and reservation state. Higher
 Windows efficiency classes indicate faster, less power-efficient processors.
-RustWTM ranks distinct classes instead of assuming values 0 and 1. For two
+POSPilot ranks distinct classes instead of assuming values 0 and 1. For two
 tiers it labels P/E; for three tiers P/E/LP-E. These are relative performance
 labels, not verified vendor silicon model names. More than three classes are
 shown by class number; ambiguous efficient-tier shortcuts are unavailable.
@@ -33,7 +33,7 @@ Affinity uses the target process's actual processor group and system mask.
 It excludes CPU Sets reserved for other processes, retains SMT logical
 processors, validates PID creation time and rejects protected/critical
 processes. A process spanning multiple groups receives an explicit unsupported
-error: RustWTM never folds a group-1 index into a group-0 mask. `--all-cores`
+error: POSPilot never folds a group-1 index into a group-0 mask. `--all-cores`
 selects all currently eligible processors in the process's group; it does not
 restore a previous custom affinity. These are one-shot process settings.
 
@@ -42,8 +42,8 @@ restore a previous custom affinity. These are one-shot process settings.
 EcoQoS and automatic name-based EcoQoS rules already existed before this issue:
 
 ```powershell
-wtm eco 1234 on
-wtm eco 1234 auto
+pospilot-cli eco 1234 on
+pospilot-cli eco 1234 auto
 ```
 
 ```toml
@@ -62,10 +62,10 @@ Sensors & cooling → CPU frequency policy shows the active plan's AC/DC values.
 The same controls are available through:
 
 ```powershell
-wtm power show
-wtm power show --json
-wtm power limit --class 0 --source ac --mhz 1800 --yes
-wtm power restore --yes
+pospilot-cli power show
+pospilot-cli power show --json
+pospilot-cli power limit --class 0 --source ac --mhz 1800 --yes
+pospilot-cli power restore --yes
 ```
 
 Writes require administrator rights and explicit confirmation. `--source` is
@@ -79,10 +79,10 @@ This changes a shared Windows power plan and can affect every application
 scheduled on the affected processors. It is not a per-process MHz cap, and
 firmware may ignore or constrain the request. These explicit local controls
 are independent of the governor's monitoring/enforcing mode. No frequency
-setting is applied merely by starting RustWTM or changing an editor.
+setting is applied merely by starting POSPilot or changing an editor.
 
-Before writing, RustWTM locks its operation file and saves original settings
-to `%ProgramData%\RustWTM\PowerLimits\original.json`, with administrator/SYSTEM
+Before writing, POSPilot locks its operation file and saves original settings
+to `%ProgramData%\POSPilot\PowerLimits\original.json`, with administrator/SYSTEM
 write access. Only one saved limit is allowed at a time. The request is bound
 to the displayed active plan; a plan change before execution is rejected.
 Partial failures attempt rollback; if restoration fails the journal is kept
@@ -123,9 +123,9 @@ classes read as 0; no real frequency setting was changed.
 | `cargo fmt --all -- --check` | PASS |
 | `cargo clippy --workspace --all-targets --all-features -- -D warnings` | PASS |
 | `cargo test --workspace --quiet` | 382 passed, 0 failed, 3 ignored |
-| `cargo test -p wtm-gui --features visual-tests render_ -- --nocapture` | 3 passed after combining GPU reviews into one test; 24 PNGs under `target/visual-review` |
-| Live `wtm cores --json` and `wtm power show --json` | PASS, read-only |
-| `wtm power limit` without `--yes` | Rejected before attempting a write |
+| `cargo test -p pospilot-gui --features visual-tests render_ -- --nocapture` | 3 passed after combining GPU reviews into one test; 24 PNGs under `target/visual-review` |
+| Live `pospilot-cli cores --json` and `pospilot-cli power show --json` | PASS, read-only |
+| `pospilot-cli power limit` without `--yes` | Rejected before attempting a write |
 | Hardware-provider locked publish/self-test | PASS; fake leases only |
 
 The initial parallel GPU review exited with native status `0xc0000005`.

@@ -13,7 +13,7 @@ the test process was torn down).
 
 To prove a failure path, inject the failure through a seam in the code (a
 spawn or allocation function passed in, as `run_client` in
-`crates/wtm-service/src/ipc_server.rs` does). If real exhaustion is the only
+`crates/pospilot-service/src/ipc_server.rs` does). If real exhaustion is the only
 way, stop and ask; it may only run in a VM.
 
 Pass these rules on in the prompt of every subagent or audit worker.

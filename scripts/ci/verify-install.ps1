@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    CI only: installs RustWTM for real (MSI or install script), verifies the
+    CI only: installs POSPilot for real (MSI or install script), verifies the
     installation and the running service, then uninstalls and verifies the
     cleanup. Requires an elevated, disposable machine.
 #>
@@ -14,8 +14,8 @@ $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -cne 'true' -or $env:RUNNER_OS -cne 'Windows') {
     throw 'This machine-changing verification runs only on a disposable GitHub Windows runner.'
 }
-$InstallDir = Join-Path $env:ProgramFiles 'RustWTM'
-$DataDir = Join-Path $env:ProgramData 'RustWTM'
+$InstallDir = Join-Path $env:ProgramFiles 'POSPilot'
+$DataDir = Join-Path $env:ProgramData 'POSPilot'
 
 function Assert([bool]$Condition, [string]$Message) {
     if (-not $Condition) { throw "ASSERTION FAILED: $Message" }
@@ -39,10 +39,10 @@ if ($Mode -eq 'msi') {
 }
 
 # --- verify ------------------------------------------------------------------
-foreach ($exe in 'rustwtm.exe', 'wtm.exe', 'wtm-service.exe') {
+foreach ($exe in 'pospilot.exe', 'pospilot-cli.exe', 'pospilot-service.exe') {
     Assert (Test-Path (Join-Path $InstallDir $exe)) "$exe installed"
 }
-Assert (Test-Path (Join-Path $InstallDir 'hardware/wtm-hardware.exe')) 'hardware provider installed'
+Assert (Test-Path (Join-Path $InstallDir 'hardware/pospilot-hardware.exe')) 'hardware provider installed'
 Assert (Test-Path (Join-Path $InstallDir 'hardware/PROVIDER-NOTICES.txt')) 'hardware provider license notices installed'
 Assert (Test-Path (Join-Path $InstallDir 'docs/hardware.md')) 'hardware guide installed'
 Assert (Test-Path (Join-Path $InstallDir 'docs/cpu-controls.md')) 'CPU topology and power guide installed'
@@ -59,15 +59,15 @@ if ($Mode -eq 'script') {
 }
 $machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine') -split ';'
 Assert ($machinePath -contains $InstallDir -or $machinePath -contains "$InstallDir\") 'install dir is on the machine PATH'
-$shortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'RustWTM.lnk'
+$shortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'POSPilot.lnk'
 Assert (Test-Path $shortcut) 'Start Menu shortcut exists'
 
-Wait-Until { (Get-Service RustWTM -ErrorAction SilentlyContinue).Status -eq 'Running' } 'service to run'
+Wait-Until { (Get-Service POSPilot -ErrorAction SilentlyContinue).Status -eq 'Running' } 'service to run'
 Assert $true 'service is running'
-$svc = Get-CimInstance Win32_Service -Filter "Name='RustWTM'"
+$svc = Get-CimInstance Win32_Service -Filter "Name='POSPilot'"
 Assert ($svc.StartMode -eq 'Auto') 'service starts automatically'
 Assert ($svc.StartName -eq 'LocalSystem') 'service runs as LocalSystem'
-$recovery = sc.exe qfailure RustWTM | Out-String
+$recovery = sc.exe qfailure POSPilot | Out-String
 Assert ($recovery -match 'RESTART') 'service restarts on failure'
 
 Wait-Until { Test-Path (Join-Path $DataDir 'config.toml') } 'default config'
@@ -80,17 +80,17 @@ $writers = $acl.Access | Where-Object {
 Assert (-not ($writers | Where-Object { $_ -match 'Users$|Everyone' })) "standard users cannot write the data directory ($($writers -join ', '))"
 
 # The CLI talks to the real (verified) service over the pipe.
-$wtm = Join-Path $InstallDir 'wtm.exe'
+$pospilot-cli = Join-Path $InstallDir 'pospilot-cli.exe'
 & (Join-Path $PSScriptRoot 'enable-software-opengl.ps1') -InstallDir $InstallDir
-& $wtm task-manager --enable
+& $pospilot-cli task-manager --enable
 Assert ($LASTEXITCODE -eq 0) 'Task Manager replacement enabled from the protected installation'
 $taskManagerKey = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe'
-Assert ((Get-ItemPropertyValue $taskManagerKey -Name Debugger) -ceq "`"$InstallDir\rustwtm.exe`" --task-manager") 'Ctrl+Shift+Esc replacement points to the fixed GUI command'
+Assert ((Get-ItemPropertyValue $taskManagerKey -Name Debugger) -ceq "`"$InstallDir\pospilot.exe`" --task-manager") 'Ctrl+Shift+Esc replacement points to the fixed GUI command'
 # Exercise Windows' real IFEO launch on this disposable VM. Forwarded taskmgr
 # arguments must not hide the replacement or create a second GUI instance.
 # This disposable profile reproduces a stale saved window that previously
 # opened at 64x64 and caused negative-width layout panics on native startup.
-$guiProfile = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'RustWTM/data/app.ron'
+$guiProfile = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'POSPilot/data/app.ron'
 Assert (-not (Test-Path -LiteralPath $guiProfile)) 'GUI geometry fixture owns a clean profile'
 New-Item -ItemType Directory -Path (Split-Path $guiProfile -Parent) -Force | Out-Null
 @'
@@ -103,7 +103,7 @@ $launch = Start-Process -FilePath $taskmgr -ArgumentList '--background' -PassThr
     -RedirectStandardOutput task-manager-launch.stdout.log -RedirectStandardError task-manager-launch.stderr.log
 try {
     Wait-Until {
-        @(Get-Process rustwtm -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }).Count -eq 1
+        @(Get-Process pospilot -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }).Count -eq 1
     } 'visible replacement GUI after launching Windows Task Manager' 30
 } catch {
     $launch.Refresh()
@@ -112,12 +112,12 @@ try {
     foreach ($log in 'task-manager-launch.stdout.log','task-manager-launch.stderr.log') {
         if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log | Write-Host }
     }
-    Get-CimInstance Win32_Process -Filter "Name='rustwtm.exe' OR Name='taskmgr.exe'" |
+    Get-CimInstance Win32_Process -Filter "Name='pospilot.exe' OR Name='taskmgr.exe'" |
         Select-Object ProcessId, ParentProcessId, SessionId, ExecutablePath, CommandLine | Format-List | Out-Host
     throw
 }
-$gui = @(Get-Process rustwtm -ErrorAction SilentlyContinue)
-Assert ($gui.Count -eq 1 -and $gui[0].Path -ieq (Join-Path $InstallDir 'rustwtm.exe')) 'Windows launched the installed replacement visibly'
+$gui = @(Get-Process pospilot -ErrorAction SilentlyContinue)
+Assert ($gui.Count -eq 1 -and $gui[0].Path -ieq (Join-Path $InstallDir 'pospilot.exe')) 'Windows launched the installed replacement visibly'
 Add-Type @'
 using System;
 using System.Runtime.InteropServices;
@@ -134,28 +134,28 @@ Assert ([RustWtmNativeGeometry]::GetClientRect($gui[0].MainWindowHandle, [ref]$c
 Assert (($client.Right - $client.Left) -ge 820 -and ($client.Bottom - $client.Top) -ge 500) 'stale 64x64 window restored to at least 820x500'
 $secondLaunch = Start-Process -FilePath $taskmgr -PassThru
 Assert ($secondLaunch.WaitForExit(30000)) 'second launch exits after handing off to the original GUI'
-$reopened = @(Get-Process rustwtm -ErrorAction SilentlyContinue)
+$reopened = @(Get-Process pospilot -ErrorAction SilentlyContinue)
 Assert ($reopened.Count -eq 1 -and $reopened[0].Id -eq $gui[0].Id) 'repeated Task Manager launch reuses the original GUI'
 # End only the owned disposable-test GUI before the installer lifecycle checks.
 Stop-Process -Id $gui[0].Id -Force
 Wait-Until { -not (Get-Process -Id $gui[0].Id -ErrorAction SilentlyContinue) } 'test GUI exit'
-& $wtm task-manager --restore
+& $pospilot-cli task-manager --restore
 Assert ($LASTEXITCODE -eq 0) 'Windows Task Manager restored explicitly'
 Assert ($null -eq (Get-ItemProperty $taskManagerKey -Name Debugger -ErrorAction SilentlyContinue)) 'owned debugger removed on restore'
-& $wtm task-manager --enable
+& $pospilot-cli task-manager --enable
 Assert ($LASTEXITCODE -eq 0) 'replacement reenabled for uninstall cleanup verification'
-Wait-Until { & $wtm history --hours 1 -n 3 *> $null; $LASTEXITCODE -eq 0 } 'wtm history via the service' 30
-Assert $true 'wtm history reaches the service'
+Wait-Until { & $pospilot-cli history --hours 1 -n 3 *> $null; $LASTEXITCODE -eq 0 } 'pospilot-cli history via the service' 30
+Assert $true 'pospilot-cli history reaches the service'
 
 # What the service leaves outside its files: a blocked program and a firewall
-# rule, as RustWTM makes them. Uninstalling must remove both.
-$ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\rustwtm-cleanup-test.exe'
+# rule, as POSPilot makes them. Uninstalling must remove both.
+$ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\pospilot-cleanup-test.exe'
 New-Item -Path $ifeo -Force | Out-Null
-New-ItemProperty -Path $ifeo -Name Debugger -Value "`"$InstallDir\rustwtm.exe`" --blocked" | Out-Null
-New-ItemProperty -Path $ifeo -Name RustWTMBlock -Value 1 -PropertyType DWord | Out-Null
-New-NetFirewallRule -DisplayName 'RustWTM: block outbound for rustwtm-cleanup-test.exe' -Group 'RustWTM' `
-    -Direction Outbound -Action Block -Program 'C:\rustwtm-cleanup-test.exe' | Out-Null
-Assert ([bool](Get-NetFirewallRule -Group 'RustWTM' -ErrorAction SilentlyContinue)) 'test firewall rule added'
+New-ItemProperty -Path $ifeo -Name Debugger -Value "`"$InstallDir\pospilot.exe`" --blocked" | Out-Null
+New-ItemProperty -Path $ifeo -Name POSPilotBlock -Value 1 -PropertyType DWord | Out-Null
+New-NetFirewallRule -DisplayName 'POSPilot: block outbound for pospilot-cleanup-test.exe' -Group 'POSPilot' `
+    -Direction Outbound -Action Block -Program 'C:\pospilot-cleanup-test.exe' | Out-Null
+Assert ([bool](Get-NetFirewallRule -Group 'POSPilot' -ErrorAction SilentlyContinue)) 'test firewall rule added'
 
 # --- uninstall ---------------------------------------------------------------
 if ($Mode -eq 'msi') {
@@ -165,14 +165,14 @@ if ($Mode -eq 'msi') {
     & (Join-Path $InstallDir 'uninstall.ps1')
 }
 
-Wait-Until { -not (Get-Service RustWTM -ErrorAction SilentlyContinue) } 'service removal'
+Wait-Until { -not (Get-Service POSPilot -ErrorAction SilentlyContinue) } 'service removal'
 Assert $true 'service removed'
-Assert (-not (Test-Path (Join-Path $InstallDir 'wtm-service.exe'))) 'binaries removed'
+Assert (-not (Test-Path (Join-Path $InstallDir 'pospilot-service.exe'))) 'binaries removed'
 Assert (-not (Test-Path $shortcut)) 'shortcut removed'
 Assert ($null -eq (Get-ItemProperty $taskManagerKey -Name Debugger -ErrorAction SilentlyContinue)) 'Windows Task Manager restored on uninstall'
 $machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine') -split ';'
 Assert (-not ($machinePath -contains $InstallDir)) 'PATH entry removed'
 Assert (Test-Path (Join-Path $DataDir 'config.toml')) 'configuration kept after uninstall'
 Assert (-not (Test-Path $ifeo)) 'blocked-program entries removed'
-Assert (-not (Get-NetFirewallRule -Group 'RustWTM' -ErrorAction SilentlyContinue)) 'RustWTM firewall rules removed'
+Assert (-not (Get-NetFirewallRule -Group 'POSPilot' -ErrorAction SilentlyContinue)) 'POSPilot firewall rules removed'
 Write-Host "Install / uninstall verification passed ($Mode)." -ForegroundColor Green

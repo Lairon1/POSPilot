@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Renamed RustWTM to POSPilot, including the GitHub repository, application
+  binaries, Windows service, installer, registry settings and user data folders.
+- Migrate RustWTM settings and saved data into POSPilot on first use.
+
 ## [0.41.7] - 2026-12-12
 
 [Release scope and validation](docs/0.41.7-review.md)
