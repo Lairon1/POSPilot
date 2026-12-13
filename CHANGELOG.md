@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.41.8] - 2026-12-13
+
+[Release scope and validation](docs/0.41.8-review.md)
+
 ### Changed
 
 - Renamed RustWTM to POSPilot, including the GitHub repository, application
