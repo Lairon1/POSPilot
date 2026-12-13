@@ -842,7 +842,7 @@ mod tests {
         assert_eq!(window_owner(handle), Some((std::process::id(), tid)));
         // Titles stay out of logs.
         let debug = format!("{w:?}");
-        assert!(!debug.contains("POSPilot window list test") && debug.contains("24 characters"));
+        assert!(!debug.contains("POSPilot window list test") && debug.contains("25 characters"));
 
         stop.send(()).unwrap();
         owner.join().unwrap();
