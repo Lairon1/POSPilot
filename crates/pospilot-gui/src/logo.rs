@@ -85,7 +85,9 @@ mod tests {
         assert_eq!(img.len(), (size * size * 4) as usize);
         assert_eq!(pixel(&img, size, 0, 0)[3], 0);
         assert!(
-            img.chunks_exact(4)
+            img.as_chunks::<4>()
+                .0
+                .iter()
                 .any(|p| p[3] > 128 && p[0] < 60 && p[1] > 100 && p[2] > 70),
             "teal brand color missing"
         );
