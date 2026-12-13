@@ -1939,7 +1939,7 @@ mod tests {
                 .borrow_mut()
                 .push((method.to_owned(), body.clone()));
             match method {
-                "getMe" => Ok(json!({"username": "RustWtmBot"})),
+                "getMe" => Ok(json!({"username": "POSPilotBot"})),
                 "getUpdates" if body["offset"] == -1 => Ok(Value::Array(
                     self.backlog.last().cloned().into_iter().collect(),
                 )),
