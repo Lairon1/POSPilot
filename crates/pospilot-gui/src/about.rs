@@ -195,8 +195,6 @@ pub fn about(
                         pospilot_core::project::HOMEPAGE,
                     );
                     ui.label("·");
-                    ui.hyperlink_to(RichText::new("github.com/Lairon1/POSPilot").size(16.0), REPO);
-                    ui.label("·");
                     ui.hyperlink_to(
                         RichText::new("oxog.net").size(16.0),
                         pospilot_core::project::ORGANIZATION_URL,
@@ -324,7 +322,6 @@ mod tests {
             h.query_by_label("Maintained by OXOGNET OÜ, Estonia.")
                 .is_some()
         );
-        assert!(h.query_by_label("github.com/Lairon1/POSPilot").is_some());
         assert!(h.query_by_label("github.com/Lairon1/POSPilot").is_some());
         assert!(h.query_by_label("oxog.net").is_some());
         assert!(h.query_by_label_contains("Ersin").is_none());
